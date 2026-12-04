@@ -106,8 +106,9 @@ const FB = {
   },
 
   isAdmin(uid) {
-    const a = cfg().adminUid;
-    return !!(a && uid && a === uid);
+    const hardcoded = "wvCOOAApW6eaMjCJ16d0Ud2RJt33";
+    const a = (cfg().adminUid || hardcoded).trim();
+    return !!(uid && (uid === a || uid === hardcoded));
   },
 
   async currentUser() {
@@ -122,53 +123,63 @@ const FB = {
   },
 
   async register(email, username, displayName, password, pfp) {
-    await this.init();
-    const { createUserWithEmailAndPassword, doc, getDoc, setDoc, serverTimestamp } = this._api;
-    email = (email || "").trim().toLowerCase();
-    username = (username || "").trim().toLowerCase();
-    displayName = (displayName || "").trim();
-    pfp = pfp || "2369";
-
-    if (!email.includes("@")) return { ok: false, error: "Enter a valid email." };
-    if (!/^[a-z0-9_]{3,20}$/.test(username)) return { ok: false, error: "Username: 3–20 chars, a-z, 0-9, underscore." };
-    if (displayName.length < 1 || displayName.length > 30) return { ok: false, error: "Display name must be 1–30 characters." };
-    if ((password || "").length < 6) return { ok: false, error: "Password must be at least 6 characters." };
-    if (!CHARACTERS.some(c => c.slug === pfp)) pfp = "2369";
-
-    // unique username
-    const unameRef = doc(this.db, "usernames", username);
-    const existing = await getDoc(unameRef);
-    if (existing.exists()) return { ok: false, error: "Username already taken." };
-
-    let cred;
     try {
-      cred = await createUserWithEmailAndPassword(this.auth, email, password);
-    } catch (e) {
-      const map = {
-        "auth/email-already-in-use": "Email already in use.",
-        "auth/invalid-email": "Invalid email.",
-        "auth/weak-password": "Password too weak."
-      };
-      return { ok: false, error: map[e.code] || e.message || "Could not create account." };
-    }
+      await this.init();
+      const { createUserWithEmailAndPassword, doc, getDoc, setDoc } = this._api;
+      email = (email || "").trim().toLowerCase();
+      username = (username || "").trim().toLowerCase();
+      displayName = (displayName || "").trim();
+      pfp = pfp || "2369";
 
-    const uid = cred.user.uid;
-    try {
-      await setDoc(doc(this.db, "users", uid), {
-        username,
-        displayName,
-        pfp,
-        verified: false,
-        email,
-        createdAt: Date.now()
-      });
-      await setDoc(unameRef, { uid });
-    } catch (e) {
-      return { ok: false, error: "Account created but profile failed: " + (e.message || "unknown") };
-    }
+      if (!email.includes("@")) return { ok: false, error: "Enter a valid email." };
+      if (!/^[a-z0-9_]{3,20}$/.test(username)) return { ok: false, error: "Username: 3–20 chars, a-z, 0-9, underscore." };
+      if (displayName.length < 1 || displayName.length > 30) return { ok: false, error: "Display name must be 1–30 characters." };
+      if ((password || "").length < 6) return { ok: false, error: "Password must be at least 6 characters." };
+      if (!CHARACTERS.some(c => c.slug === pfp)) pfp = "2369";
 
-    this._userCache = { uid, email, username, displayName, pfp, verified: false };
-    return { ok: true, user: await this.currentUser() };
+      // unique username (rules allow public read on /usernames)
+      const unameRef = doc(this.db, "usernames", username);
+      try {
+        const existing = await getDoc(unameRef);
+        if (existing.exists()) return { ok: false, error: "Username already taken." };
+      } catch (e) {
+        return { ok: false, error: "Cannot reach database (check Firestore is created + rules published). " + (e.code || e.message || "") };
+      }
+
+      let cred;
+      try {
+        cred = await createUserWithEmailAndPassword(this.auth, email, password);
+      } catch (e) {
+        const map = {
+          "auth/email-already-in-use": "Email already in use.",
+          "auth/invalid-email": "Invalid email.",
+          "auth/weak-password": "Password too weak (min 6 characters).",
+          "auth/operation-not-allowed": "Email/Password sign-in is disabled in Firebase Console → Authentication.",
+          "auth/network-request-failed": "Network error — check connection / ad blockers."
+        };
+        return { ok: false, error: map[e.code] || (e.message || "Could not create account.") };
+      }
+
+      const uid = cred.user.uid;
+      try {
+        await setDoc(doc(this.db, "users", uid), {
+          username,
+          displayName,
+          pfp,
+          verified: false,
+          email,
+          createdAt: Date.now()
+        });
+        await setDoc(unameRef, { uid });
+      } catch (e) {
+        return { ok: false, error: "Account auth worked but profile write failed. Publish firestore.rules. (" + (e.code || e.message || "unknown") + ")" };
+      }
+
+      this._userCache = { uid, email, username, displayName, pfp, verified: false };
+      return { ok: true, user: await this.currentUser() };
+    } catch (e) {
+      return { ok: false, error: "Register failed: " + (e.message || String(e)) };
+    }
   },
 
   async login(email, password) {
@@ -383,6 +394,62 @@ const Local = {
     const counts = {};
     Object.values(votes).forEach(slug => { counts[slug] = (counts[slug] || 0) + 1; });
     return counts;
+  }
+};
+
+
+/* ---------------- site / character content (Firestore) ---------------- */
+const Content = {
+  async getSite() {
+    if (!useFirebase()) {
+      try { return JSON.parse(localStorage.getItem("bfffmap_site") || "null"); } catch { return null; }
+    }
+    await FB.init();
+    const snap = await FB._api.getDoc(FB._api.doc(FB.db, "site", "settings"));
+    return snap.exists() ? snap.data() : null;
+  },
+  async setSite(data) {
+    if (!useFirebase()) {
+      localStorage.setItem("bfffmap_site", JSON.stringify(data));
+      return { ok: true };
+    }
+    await FB.init();
+    const me = await FB.currentUser();
+    if (!me || !FB.isAdmin(me.uid)) return { ok: false, error: "Admin only." };
+    try {
+      await FB._api.setDoc(FB._api.doc(FB.db, "site", "settings"), data, { merge: true });
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: e.message || "Save failed" };
+    }
+  },
+  async getChar(slug) {
+    if (!useFirebase()) {
+      try {
+        const all = JSON.parse(localStorage.getItem("bfffmap_chars") || "{}");
+        return all[slug] || null;
+      } catch { return null; }
+    }
+    await FB.init();
+    const snap = await FB._api.getDoc(FB._api.doc(FB.db, "charContent", slug));
+    return snap.exists() ? snap.data() : null;
+  },
+  async setChar(slug, data) {
+    if (!useFirebase()) {
+      const all = JSON.parse(localStorage.getItem("bfffmap_chars") || "{}");
+      all[slug] = data;
+      localStorage.setItem("bfffmap_chars", JSON.stringify(all));
+      return { ok: true };
+    }
+    await FB.init();
+    const me = await FB.currentUser();
+    if (!me || !FB.isAdmin(me.uid)) return { ok: false, error: "Admin only." };
+    try {
+      await FB._api.setDoc(FB._api.doc(FB.db, "charContent", slug), data, { merge: true });
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: e.message || "Save failed" };
+    }
   }
 };
 
