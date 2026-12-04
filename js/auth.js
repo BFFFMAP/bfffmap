@@ -584,10 +584,11 @@ const BFFFMAP = {
     }
     const img = `${rootPrefix}assets/characters/${user.pfp || "2369"}.png`;
     const badge = user.verified ? ' <span class="verified" title="Verified">✓</span>' : "";
+    const role = user.customRole ? ' <span class="profile-role" style="color:' + (/^#[0-9a-fA-F]{6}$/.test(user.customRoleColor || "") ? user.customRoleColor : "#7c5cff") + '">' + escapeHtml(user.customRole) + '</span>' : "";
     el.innerHTML = `
       <div class="nav-user">
         <img src="${img}" alt="">
-        <a href="${rootPrefix}account.html"><span class="name">${escapeHtml(user.displayName)}</span>${badge}</a>
+        <a href="${rootPrefix}account.html"><span class="name">${escapeHtml(user.displayName)}</span>${badge}${role}</a>
       </div>`;
   }
 };
