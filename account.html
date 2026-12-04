@@ -41,7 +41,7 @@
         <label>Profile picture (character only)</label>
         <div class="pfp-picker" id="regPfp"></div>
         <p style="margin-top:14px;"><button class="btn" id="regBtn">Create account</button></p>
-        <p class="form-error" id="regErr"></p><p class="form-success">You must verify your email before using your account. If the message doesn't arrive, check spam or use the resend button below.</p><p><button class="btn btn-outline" id="resendRegVerify" type="button">Resend verification email</button></p>
+        <p class="form-error" id="regErr"></p><p class="form-success">You must verify your email before using your account. Verification messages are sent securely through BFFFMAP's email service.</p><p><button class="btn btn-outline" id="resendRegVerify" type="button">Resend verification email</button></p>
       </div>
 
       <div class="form-box" id="loginBox">
@@ -51,7 +51,7 @@
         <label for="logPass">Password</label>
         <input id="logPass" type="password" autocomplete="current-password">
         <p style="margin-top:14px;"><button class="btn" id="logBtn">Log in</button> <button class="btn btn-outline" id="googleBtn" type="button">Sign in with Google</button></p>
-        <p class="form-error" id="logErr"></p><p class="form-success" id="verifyNotice" style="display:none;">Check your inbox for a verification link. <button class="btn btn-outline" id="resendVerify" type="button">Resend verification email</button></p>
+        <p class="form-error" id="logErr"></p><p class="form-success" id="verifyNotice" style="display:none;">Your email is not verified yet. <button class="btn btn-outline" id="resendVerify" type="button">Resend verification email</button></p>
       </div>
     </div>
 
@@ -174,7 +174,7 @@
           document.getElementById("regPass").value,
           selectedRegPfp
         );
-        err.textContent = r.ok ? (r.needsVerification ? (r.verificationSent ? "Account created! Verification email sent. Check your inbox and spam folder." : (r.error || "Account created, but the verification email was not sent. Use the resend button below.")) : "") : (r.error || "Unknown error");
+        err.textContent = r.ok ? (r.needsVerification ? (r.verificationSent ? "Account created! Verification email sent through BFFFMAP. Check your inbox." : (r.error || "Account created, but the verification email was not sent. Use the resend button below.")) : "") : (r.error || "Unknown error");
         if (r.ok && !r.needsVerification) refresh().then(() => window.BFFFMAPProfiles?.setupAccount());
       } catch (e) {
         err.textContent = "Unexpected error: " + (e.message || e);
@@ -201,7 +201,7 @@
 
     document.getElementById("resendVerify").onclick = async () => {
       const r = await BFFFMAP.resendVerification();
-      document.getElementById("logErr").textContent = r.ok ? "Verification email sent. Check your inbox." : (r.error || "Could not send email.");
+      document.getElementById("logErr").textContent = r.ok ? "Verification email sent through BFFFMAP. Check your inbox." : (r.error || "Could not send email.");
     };
     document.getElementById("googleBtn").onclick = async () => {
       let r = await BFFFMAP.googleLogin();
