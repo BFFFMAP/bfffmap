@@ -34,13 +34,50 @@ service cloud.firestore {
         && request.resource.data.email == resource.data.email
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['displayName', 'pfp', 'bio', 'favoriteCharacter']);
+            .hasOnly(['displayName', 'pfp', 'bio', 'favoriteCharacter'])
+        && (!('bio' in request.resource.data) || (request.resource.data.bio is string && request.resource.data.bio.size() <= 240))
+        && (!('favoriteCharacter' in request.resource.data) || request.resource.data.favoriteCharacter is string);
       allow update: if isAdmin()
         && request.resource.data.username == resource.data.username
         && request.resource.data.email == resource.data.email
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['verified', 'customRole', 'customRoleColor']);
+            .hasOnly(['verified', 'customRole', 'customRoleColor'])
+        && (!('customRole' in request.resource.data) || (request.resource.data.customRole is string && request.resource.data.customRole.size() <= 24))
+        && (!('customRoleColor' in request.resource.data) || (request.resource.data.customRoleColor is string && request.resource.data.customRoleColor.matches('^#[0-9a-fA-F]{6}
+      allow delete: if false;
+    }
+    match /usernames/{username} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid']);
+      allow update, delete: if false;
+    }
+    match /votes_elim/{uid} {
+      allow read: if isVerified();
+      allow create, update: if isOwner(uid)
+        && request.resource.data.slug is string
+        && request.resource.data.keys().hasOnly(['slug', 'updatedAt']);
+      allow delete: if isOwner(uid);
+    }
+    match /votes_fav/{uid} {
+      allow read: if isVerified();
+      allow create, update: if isOwner(uid)
+        && request.resource.data.slug is string
+        && request.resource.data.keys().hasOnly(['slug', 'updatedAt']);
+      allow delete: if isOwner(uid);
+    }
+    match /site/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /charContent/{slug} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+  }
+})));
       allow delete: if false;
     }
     match /usernames/{username} {
