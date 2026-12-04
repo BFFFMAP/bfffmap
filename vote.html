@@ -1,3 +1,217 @@
-<h1>Voting</h1>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vote – BFFFMAP</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <a href="index.html" class="logo">BFFFMAP</a>
+      <nav>
+        <a href="index.html">Home</a>
+        <a href="characters.html">Characters</a>
+        <a href="teams.html">Teams</a>
+        <a href="episodes.html">Episodes</a>
+        <a href="vote.html" class="active">Vote</a>
+        <span id="navAuth"></span>
+      </nav>
+    </div>
+  </header>
 
-<p>Voting opens after Episode 1 releases!</p>
+  <div class="container">
+    <div class="team-header">
+      <h1>Vote</h1>
+      <p class="leader-line">Log in to cast votes. Verified accounts see live graphs.</p>
+    </div>
+
+    <div class="status-box" id="statusBox">Loading…</div>
+
+    <div class="vote-section">
+      <h2 class="section-title">Vote to Eliminate</h2>
+      <p class="subtitle">Triple-A is up for elimination. Choose one contestant.</p>
+      <div class="icon-grid" id="elimGrid">
+      <div class="icon-card" data-slug="amethyst" data-name="Amethyst" title="Amethyst"><img src="assets/characters/amethyst.png" alt="Amethyst"></div>
+      <div class="icon-card" data-slug="animated" data-name="Animated" title="Animated"><img src="assets/characters/animated.png" alt="Animated"></div>
+      <div class="icon-card" data-slug="axe" data-name="Axe" title="Axe"><img src="assets/characters/axe.png" alt="Axe"></div>
+      <div class="icon-card" data-slug="calm-and-peaceful-leafy" data-name="Calm and Peaceful Leafy" title="Calm and Peaceful Leafy"><img src="assets/characters/calm-and-peaceful-leafy.png" alt="Calm and Peaceful Leafy"></div>
+      <div class="icon-card" data-slug="macaroni-and-cheese-cup" data-name="Macaroni and Cheese Cup" title="Macaroni and Cheese Cup"><img src="assets/characters/macaroni-and-cheese-cup.png" alt="Macaroni and Cheese Cup"></div>
+      <div class="icon-card" data-slug="mask" data-name="Mask" title="Mask"><img src="assets/characters/mask.png" alt="Mask"></div>
+      <div class="icon-card" data-slug="seventeen-ball" data-name="17-Ball" title="17-Ball"><img src="assets/characters/seventeen-ball.png" alt="17-Ball"></div>
+      </div>
+      <div style="text-align:center; margin-top: 20px;">
+        <button class="btn" id="submitElim" disabled>Select someone first</button>
+        <p id="elimMsg" style="margin-top:12px; color:var(--muted);"></p>
+      </div>
+    </div>
+
+    <div class="vote-section">
+      <h2 class="section-title">Favorite Character</h2>
+      <p class="subtitle">Who’s your favorite? All characters, alphabetical.</p>
+      <div class="icon-grid" id="favGrid">
+      <div class="icon-card" data-slug="2369" data-name="2369" title="2369"><img src="assets/characters/2369.png" alt="2369"></div>
+      <div class="icon-card" data-slug="amethyst" data-name="Amethyst" title="Amethyst"><img src="assets/characters/amethyst.png" alt="Amethyst"></div>
+      <div class="icon-card" data-slug="animated" data-name="Animated" title="Animated"><img src="assets/characters/animated.png" alt="Animated"></div>
+      <div class="icon-card" data-slug="axe" data-name="Axe" title="Axe"><img src="assets/characters/axe.png" alt="Axe"></div>
+      <div class="icon-card" data-slug="bacon" data-name="Bacon" title="Bacon"><img src="assets/characters/bacon.png" alt="Bacon"></div>
+      <div class="icon-card" data-slug="burger" data-name="Burger" title="Burger"><img src="assets/characters/burger.png" alt="Burger"></div>
+      <div class="icon-card" data-slug="calm-and-peaceful-leafy" data-name="Calm and Peaceful Leafy" title="Calm and Peaceful Leafy"><img src="assets/characters/calm-and-peaceful-leafy.png" alt="Calm and Peaceful Leafy"></div>
+      <div class="icon-card" data-slug="cupcake" data-name="Cupcake" title="Cupcake"><img src="assets/characters/cupcake.png" alt="Cupcake"></div>
+      <div class="icon-card" data-slug="davidora" data-name="Davidora" title="Davidora"><img src="assets/characters/davidora.png" alt="Davidora"></div>
+      <div class="icon-card" data-slug="evil-balloony" data-name="Evil Balloony" title="Evil Balloony"><img src="assets/characters/evil-balloony.png" alt="Evil Balloony"></div>
+      <div class="icon-card" data-slug="firey-sr" data-name="Firey Sr." title="Firey Sr."><img src="assets/characters/firey-sr.png" alt="Firey Sr."></div>
+      <div class="icon-card" data-slug="glasses" data-name="Glasses" title="Glasses"><img src="assets/characters/glasses.png" alt="Glasses"></div>
+      <div class="icon-card" data-slug="ice-cream" data-name="Ice Cream" title="Ice Cream"><img src="assets/characters/ice-cream.png" alt="Ice Cream"></div>
+      <div class="icon-card" data-slug="im-with-stupid" data-name="I'm With Stupid" title="I'm With Stupid"><img src="assets/characters/im-with-stupid.png" alt="I'm With Stupid"></div>
+      <div class="icon-card" data-slug="macaroni-and-cheese-cup" data-name="Macaroni and Cheese Cup" title="Macaroni and Cheese Cup"><img src="assets/characters/macaroni-and-cheese-cup.png" alt="Macaroni and Cheese Cup"></div>
+      <div class="icon-card" data-slug="mask" data-name="Mask" title="Mask"><img src="assets/characters/mask.png" alt="Mask"></div>
+      <div class="icon-card" data-slug="mr-game-and-watch" data-name="Mr. Game and Watch" title="Mr. Game and Watch"><img src="assets/characters/mr-game-and-watch.png" alt="Mr. Game and Watch"></div>
+      <div class="icon-card" data-slug="pointy" data-name="Pointy" title="Pointy"><img src="assets/characters/pointy.png" alt="Pointy"></div>
+      <div class="icon-card" data-slug="roboty-2" data-name="Roboty 2.0" title="Roboty 2.0"><img src="assets/characters/roboty-2.png" alt="Roboty 2.0"></div>
+      <div class="icon-card" data-slug="rupee" data-name="₹" title="₹"><img src="assets/characters/rupee.png" alt="₹"></div>
+      <div class="icon-card" data-slug="seventeen-ball" data-name="17-Ball" title="17-Ball"><img src="assets/characters/seventeen-ball.png" alt="17-Ball"></div>
+      <div class="icon-card" data-slug="shades" data-name="Shades" title="Shades"><img src="assets/characters/shades.png" alt="Shades"></div>
+      <div class="icon-card" data-slug="skull" data-name="Skull" title="Skull"><img src="assets/characters/skull.png" alt="Skull"></div>
+      <div class="icon-card" data-slug="soccer-ball" data-name="Soccer Ball" title="Soccer Ball"><img src="assets/characters/soccer-ball.png" alt="Soccer Ball"></div>
+      <div class="icon-card" data-slug="sparkle" data-name="Sparkle" title="Sparkle"><img src="assets/characters/sparkle.png" alt="Sparkle"></div>
+      <div class="icon-card" data-slug="stupid" data-name="Stupid" title="Stupid"><img src="assets/characters/stupid.png" alt="Stupid"></div>
+      <div class="icon-card" data-slug="tic" data-name="Tic" title="Tic"><img src="assets/characters/tic.png" alt="Tic"></div>
+      <div class="icon-card" data-slug="tac" data-name="Tac" title="Tac"><img src="assets/characters/tac.png" alt="Tac"></div>
+      <div class="icon-card" data-slug="toe" data-name="Toe" title="Toe"><img src="assets/characters/toe.png" alt="Toe"></div>
+      <div class="icon-card" data-slug="verity" data-name="Verity" title="Verity"><img src="assets/characters/verity.png" alt="Verity"></div>
+      </div>
+      <div style="text-align:center; margin-top: 20px;">
+        <button class="btn" id="submitFav" disabled>Select someone first</button>
+        <p id="favMsg" style="margin-top:12px; color:var(--muted);"></p>
+      </div>
+    </div>
+
+    <div class="vote-section" id="resultsSection" style="display:none;">
+      <h2 class="section-title">Live results</h2>
+      <p class="subtitle">Visible to verified accounts only (enforced by Firestore rules in production).</p>
+      <div class="chart-wrap">
+        <h3 style="margin-bottom:14px;">Elimination votes</h3>
+        <div id="elimChart"></div>
+      </div>
+      <div class="chart-wrap">
+        <h3 style="margin-bottom:14px;">Favorite votes</h3>
+        <div id="favChart"></div>
+      </div>
+    </div>
+  </div>
+  <footer>BFFFMAP</footer>
+  <script src="js/config.js"></script>
+  <script src="js/auth.js"></script>
+  <script>
+    async function main() {
+      await BFFFMAP.renderNav("");
+      const user = await BFFFMAP.currentUser();
+      const status = document.getElementById("statusBox");
+      const mode = BFFFMAP.mode();
+      if (!user) {
+        status.innerHTML = 'Not logged in. <a href="account.html">Create an account or log in</a> to vote.' +
+          (mode === "local" ? " <em>(Local demo mode — see SETUP.md for real accounts.)</em>" : "");
+      } else {
+        status.innerHTML = `Logged in as <strong>${user.displayName}</strong> (@${user.username})${user.verified ? " · Verified ✓" : ""}` +
+          (mode === "local" ? " · <em>local demo</em>" : "");
+      }
+
+      async function setupGrid(gridId, type, btnId, msgId) {
+        const cards = document.querySelectorAll("#" + gridId + " .icon-card");
+        const btn = document.getElementById(btnId);
+        const msg = document.getElementById(msgId);
+        let selected = null;
+
+        const existing = await BFFFMAP.myVote(type);
+        if (existing) {
+          cards.forEach(c => {
+            if (c.dataset.slug === existing) {
+              c.classList.add("selected");
+              selected = existing;
+              btn.disabled = false;
+              btn.textContent = "Update vote: " + c.dataset.name;
+              msg.textContent = "Current vote: " + c.dataset.name;
+            }
+          });
+        }
+
+        cards.forEach(card => {
+          card.addEventListener("click", async () => {
+            if (!(await BFFFMAP.currentUser())) {
+              msg.textContent = "Log in to vote.";
+              return;
+            }
+            cards.forEach(c => c.classList.remove("selected"));
+            card.classList.add("selected");
+            selected = card.dataset.slug;
+            btn.disabled = false;
+            btn.textContent = "Vote for " + card.dataset.name;
+          });
+        });
+
+        btn.addEventListener("click", async () => {
+          if (!selected) return;
+          btn.disabled = true;
+          const r = await BFFFMAP.castVote(type, selected);
+          if (!r.ok) {
+            msg.textContent = r.error;
+            btn.disabled = false;
+            return;
+          }
+          const name = [...cards].find(c => c.dataset.slug === selected)?.dataset.name || selected;
+          msg.textContent = "Vote recorded: " + name;
+          btn.textContent = "Update vote: " + name;
+          btn.disabled = false;
+          await renderCharts();
+        });
+      }
+
+      async function renderCharts() {
+        const u = await BFFFMAP.currentUser();
+        const section = document.getElementById("resultsSection");
+        if (!u || !u.verified) {
+          section.style.display = "none";
+          return;
+        }
+        section.style.display = "";
+
+        async function fill(type, chartId, allowedSlugs) {
+          const counts = await BFFFMAP.tally(type);
+          const total = Object.values(counts).reduce((a, b) => a + b, 0) || 1;
+          const entries = (allowedSlugs || Object.keys(counts))
+            .map(slug => {
+              const char = BFFFMAP.CHARACTERS.find(c => c.slug === slug);
+              return { slug, name: char ? char.name : slug, n: counts[slug] || 0 };
+            })
+            .sort((a, b) => b.n - a.n);
+
+          const el = document.getElementById(chartId);
+          if (entries.every(e => e.n === 0)) {
+            el.innerHTML = '<p style="color:var(--muted);">No votes yet.</p>';
+            return;
+          }
+          el.innerHTML = entries.map(e => {
+            const pct = Math.round((e.n / total) * 100);
+            return `<div class="bar-row">
+              <img src="assets/characters/${e.slug}.png" alt="">
+              <div class="bar-label">${e.name}</div>
+              <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+              <div class="bar-count">${e.n}</div>
+            </div>`;
+          }).join("");
+        }
+
+        await fill("elim", "elimChart", BFFFMAP.ELIMINATE_SLUGS);
+        await fill("fav", "favChart", BFFFMAP.CHARACTERS.map(c => c.slug));
+      }
+
+      await setupGrid("elimGrid", "elim", "submitElim", "elimMsg");
+      await setupGrid("favGrid", "fav", "submitFav", "favMsg");
+      await renderCharts();
+    }
+    main();
+  </script>
+</body>
+</html>

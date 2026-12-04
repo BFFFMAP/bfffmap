@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Account – BFFFMAP</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <a href="index.html" class="logo">BFFFMAP</a>
+      <nav>
+        <a href="index.html">Home</a>
+        <a href="characters.html">Characters</a>
+        <a href="teams.html">Teams</a>
+        <a href="episodes.html">Episodes</a>
+        <a href="vote.html">Vote</a>
+        <span id="navAuth"></span>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="team-header">
+      <h1>Account</h1>
+      <p class="leader-line" id="modeLine">Loading…</p>
+    </div>
+
+    <div id="authPanels">
+      <div class="form-box" id="registerBox">
+        <h2>Create account</h2>
+        <label for="regEmail">Email</label>
+        <input id="regEmail" type="email" autocomplete="email" placeholder="you@email.com">
+        <label for="regUser">Username</label>
+        <input id="regUser" type="text" autocomplete="username" placeholder="coolobject42">
+        <label for="regDisplay">Display name</label>
+        <input id="regDisplay" type="text" placeholder="Your name">
+        <label for="regPass">Password</label>
+        <input id="regPass" type="password" autocomplete="new-password">
+        <label>Profile picture (character only)</label>
+        <div class="pfp-picker" id="regPfp"></div>
+        <p style="margin-top:14px;"><button class="btn" id="regBtn">Create account</button></p>
+        <p class="form-error" id="regErr"></p>
+      </div>
+
+      <div class="form-box" id="loginBox">
+        <h2>Log in</h2>
+        <label for="logEmail">Email</label>
+        <input id="logEmail" type="email" autocomplete="email">
+        <label for="logPass">Password</label>
+        <input id="logPass" type="password" autocomplete="current-password">
+        <p style="margin-top:14px;"><button class="btn" id="logBtn">Log in</button></p>
+        <p class="form-error" id="logErr"></p>
+        <p style="margin-top:10px;color:var(--muted);font-size:0.85rem;" id="localLoginHint"></p>
+      </div>
+    </div>
+
+    <div id="profilePanel" style="display:none;">
+      <div class="form-box">
+        <h2>Your profile</h2>
+        <p style="color:var(--muted); margin-bottom:12px;"><span id="profMeta"></span></p>
+        <div style="text-align:center; margin-bottom:16px;">
+          <img id="profImg" src="" alt="" style="width:96px;height:96px;border-radius:16px;object-fit:cover;border:2px solid var(--border);">
+        </div>
+        <label for="profDisplay">Display name</label>
+        <input id="profDisplay" type="text">
+        <label>Profile picture</label>
+        <div class="pfp-picker" id="profPfp"></div>
+        <p style="margin-top:14px;">
+          <button class="btn" id="saveProf">Save profile</button>
+          <button class="btn btn-outline" id="logoutBtn" style="margin-left:8px;">Log out</button>
+        </p>
+        <p class="form-error" id="profErr"></p>
+        <p class="form-success" id="profOk"></p>
+        <p style="margin-top:16px;font-size:0.85rem;color:var(--muted);" id="uidHelp"></p>
+      </div>
+
+      <div class="form-box" id="verifyBox" style="display:none; max-width:560px;">
+        <h2>Verify users (admin only)</h2>
+        <p style="color:var(--muted); font-size:0.9rem; margin-bottom:12px;">
+          Verified accounts can view live vote graphs. Only the admin UID in config can do this.
+        </p>
+        <div id="userList"></div>
+      </div>
+    </div>
+  </div>
+  <footer>BFFFMAP</footer>
+  <script src="js/config.js"></script>
+  <script src="js/auth.js"></script>
+  <script>
+    let selectedRegPfp = "2369";
+    let selectedProfPfp = "2369";
+
+    function buildPfpPicker(containerId, selected, onSelect) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = "";
+      BFFFMAP.CHARACTERS.forEach(c => {
+        const d = document.createElement("div");
+        d.className = "pfp-option" + (c.slug === selected ? " selected" : "");
+        d.title = c.name;
+        d.innerHTML = `<img src="assets/characters/${c.slug}.png" alt="${c.name}">`;
+        d.onclick = () => {
+          el.querySelectorAll(".pfp-option").forEach(x => x.classList.remove("selected"));
+          d.classList.add("selected");
+          onSelect(c.slug);
+        };
+        el.appendChild(d);
+      });
+    }
+
+    async function refresh() {
+      await BFFFMAP.renderNav("");
+      const mode = BFFFMAP.mode();
+      document.getElementById("modeLine").textContent =
+        mode === "firebase"
+          ? "Real accounts (Firebase) — secure rules required"
+          : "Local demo mode — votes stay on this browser only. See SETUP.md for Firebase.";
+      document.getElementById("localLoginHint").textContent =
+        mode === "local" ? "Demo mode: you can log in with username instead of email." : "";
+
+      const user = await BFFFMAP.currentUser();
+      if (!user) {
+        document.getElementById("authPanels").style.display = "";
+        document.getElementById("profilePanel").style.display = "none";
+        buildPfpPicker("regPfp", selectedRegPfp, s => selectedRegPfp = s);
+        return;
+      }
+      document.getElementById("authPanels").style.display = "none";
+      document.getElementById("profilePanel").style.display = "";
+      selectedProfPfp = user.pfp || "2369";
+      document.getElementById("profDisplay").value = user.displayName || "";
+      document.getElementById("profImg").src = "assets/characters/" + selectedProfPfp + ".png";
+      const admin = BFFFMAP.isAdminUser(user);
+      document.getElementById("profMeta").textContent =
+        `@${user.username || "?"} · ${user.verified ? "Verified ✓" : "Not verified"}` +
+        (admin ? " · Admin" : "");
+      document.getElementById("uidHelp").textContent =
+        mode === "firebase"
+          ? ("Your UID (for adminUid in config.js / firestore.rules): " + (user.uid || user.id))
+          : ("Local user id: " + user.id + (user.id === 1 ? " (admin in demo mode)" : ""));
+      buildPfpPicker("profPfp", selectedProfPfp, s => {
+        selectedProfPfp = s;
+        document.getElementById("profImg").src = "assets/characters/" + s + ".png";
+      });
+
+      const vbox = document.getElementById("verifyBox");
+      if (admin) {
+        vbox.style.display = "";
+        const list = document.getElementById("userList");
+        list.innerHTML = "<p style='color:var(--muted)'>Loading users…</p>";
+        try {
+          const users = await BFFFMAP.listUsers();
+          list.innerHTML = "";
+          users.forEach(u => {
+            if ((u.uid || u.id) === (user.uid || user.id) || u.id === 1 && mode === "local") {
+              // skip self in local for id 1 still show others only
+            }
+            if (String(u.uid || u.id) === String(user.uid || user.id)) return;
+            const row = document.createElement("div");
+            row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);";
+            row.innerHTML = `
+              <div style="display:flex;align-items:center;gap:10px;">
+                <img src="assets/characters/${u.pfp||'2369'}.png" style="width:36px;height:36px;border-radius:8px;object-fit:cover;">
+                <div>
+                  <strong>${u.displayName || "?"}</strong>
+                  <div style="font-size:0.8rem;color:var(--muted);">@${u.username || "?"} · ${u.uid || u.id}</div>
+                </div>
+              </div>
+              <button class="btn ${u.verified ? 'btn-outline' : ''}" style="padding:8px 14px;font-size:0.85rem;">
+                ${u.verified ? 'Unverify' : 'Verify'}
+              </button>`;
+            row.querySelector("button").onclick = async () => {
+              const r = await BFFFMAP.setVerified(u.uid || u.id, !u.verified);
+              if (!r.ok) alert(r.error);
+              refresh();
+            };
+            list.appendChild(row);
+          });
+          if (list.children.length === 0) list.innerHTML = '<p style="color:var(--muted);">No other users yet.</p>';
+        } catch (e) {
+          list.innerHTML = `<p class="form-error">Could not load users. ${e.message || ""}</p>`;
+        }
+      } else {
+        vbox.style.display = "none";
+      }
+    }
+
+    document.getElementById("regBtn").onclick = async () => {
+      document.getElementById("regErr").textContent = "Creating…";
+      const r = await BFFFMAP.register(
+        document.getElementById("regEmail").value,
+        document.getElementById("regUser").value,
+        document.getElementById("regDisplay").value,
+        document.getElementById("regPass").value,
+        selectedRegPfp
+      );
+      document.getElementById("regErr").textContent = r.ok ? "" : r.error;
+      if (r.ok) refresh();
+    };
+
+    document.getElementById("logBtn").onclick = async () => {
+      document.getElementById("logErr").textContent = "…";
+      const r = await BFFFMAP.login(
+        document.getElementById("logEmail").value,
+        document.getElementById("logPass").value
+      );
+      document.getElementById("logErr").textContent = r.ok ? "" : r.error;
+      if (r.ok) refresh();
+    };
+
+    document.getElementById("saveProf").onclick = async () => {
+      const r = await BFFFMAP.updateProfile({
+        displayName: document.getElementById("profDisplay").value,
+        pfp: selectedProfPfp
+      });
+      document.getElementById("profErr").textContent = r.ok ? "" : r.error;
+      document.getElementById("profOk").textContent = r.ok ? "Saved." : "";
+      if (r.ok) refresh();
+    };
+
+    document.getElementById("logoutBtn").onclick = async () => {
+      await BFFFMAP.logout();
+      refresh();
+    };
+
+    refresh();
+  </script>
+</body>
+</html>

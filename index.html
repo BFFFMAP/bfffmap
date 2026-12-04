@@ -1,28 +1,74 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <title>BFFFMAP</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BFFFMAP – Battle For Fanny, Flower, Match, and Pencil</title>
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+  <header>
+    <div class="header-inner">
+      <a href="index.html" class="logo">BFFFMAP</a>
+      <nav>
+        <a href="index.html" class="active">Home</a>
+        <a href="characters.html">Characters</a>
+        <a href="teams.html">Teams</a>
+        <a href="episodes.html">Episodes</a>
+        <a href="vote.html">Vote</a>
+        <span id="navAuth"></span>
+      </nav>
+    </div>
+  </header>
 
-    <h1>Battle For Fanny, Flower, Match, and Pencil</h1>
+  <div class="hero">
+    <h1>Battle For <span>Fanny, Flower, Match & Pencil</span></h1>
+    <p>28 contestants. 4 teams. 1 prize that is literally just four BFDI plushies stapled together. Welcome to BFFFMAP.</p>
+    <div class="btn-row">
+      <a href="episodes.html" class="btn">Watch Episodes</a>
+      <a href="vote.html" class="btn btn-outline">Vote Now</a>
+    </div>
+  </div>
 
-    <p>Welcome to the official BFFFMAP website!</p>
+  <div class="container">
+    <div class="status-box">
+      <strong>Current Status:</strong> Episode 1 is out. Voting is open!
+    </div>
 
-    <h2>Pages</h2>
+    <h2 class="section-title">The Teams</h2>
+    <p class="subtitle">Four teams of seven. Only one can win the FFMAP.</p>
 
-    <ul>
-        <li><a href="episode1.html">Episode 1</a></li>
-        <li><a href="vote.html">Vote</a></li>
-        <li><a href="characters.html">Characters</a></li>
-    </ul>
+    <div class="card-grid">
+      <a href="teams.html" class="card team-card">
+        <div class="team-name">View All Teams</div>
+        <div class="leader">Games and Watches · B.E.E.P. 2.0 · Triple-A · Lords of Variety</div>
+        <p>Open the teams page to pick a roster and meet the members.</p>
+      </a>
+    </div>
 
-    <hr>
+    <h2 class="section-title">Quick Links</h2>
+    <div class="card-grid">
+      <a href="characters.html" class="card">
+        <h3>All Contestants</h3>
+        <p>Browse every character.</p>
+      </a>
+      <a href="characters/2369.html" class="card">
+        <h3>Meet the Host</h3>
+        <p>2369 — adorable, high-pitched, and secretly intimidating.</p>
+      </a>
+      <a href="account.html" class="card">
+        <h3>Account</h3>
+        <p>Create an account, set a character pfp, and vote.</p>
+      </a>
+    </div>
+  </div>
 
-    <h2>Current Status</h2>
-
-    <p>Episode 1 released.</p>
-
+  <footer>
+    BFFFMAP – Battle For Fanny, Flower, Match, and Pencil<br>
+    Fan object show. Not affiliated with jacknjellify.
+  </footer>
+  <script src="js/config.js"></script>
+  <script src="js/auth.js"></script>
+  <script>BFFFMAP.renderNav("");</script>
 </body>
 </html>
