@@ -501,3 +501,35 @@ h2.section-title {
   .icon-grid { grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); }
   .bar-label { width: 90px; font-size: 0.8rem; }
 }
+
+
+/* Supplied BFFFMAP logo */
+.logo {
+  display: block;
+  width: min(190px, 28vw);
+  aspect-ratio: 2048 / 783;
+  height: auto;
+  overflow: hidden;
+  background: url("../assets/bfffmap-logo.svg") center / contain no-repeat;
+  font-size: 0 !important;
+  color: transparent !important;
+  text-indent: -9999px;
+  white-space: nowrap;
+}
+.logo:hover { opacity: .88; }
+.logo img { display: none; }
+
+.profile-card {
+  display:flex; align-items:center; gap:14px; padding:14px;
+  border:1px solid var(--border); border-radius:12px; background:var(--bg);
+  color:var(--text); margin:10px 0;
+}
+.profile-card img { width:52px;height:52px;border-radius:12px;object-fit:cover; }
+.profile-role { display:inline-block; font-size:.78rem;font-weight:800;padding:2px 9px;border-radius:999px;margin-left:6px;background:var(--card);border:1px solid currentColor; }
+.profile-bio { color:var(--muted); white-space:pre-wrap; overflow-wrap:anywhere; }
+.profile-featured { display:flex;align-items:center;gap:12px;margin-top:12px; }
+.profile-featured img { width:64px;height:64px;object-fit:cover;border-radius:12px; }
+.form-box textarea, .form-box select, .form-box input[type="color"] {
+  width:100%; padding:10px 14px; border-radius:10px; border:1px solid var(--border);
+  background:var(--bg); color:var(--text); font:inherit;
+}
