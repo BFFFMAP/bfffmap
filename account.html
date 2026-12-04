@@ -41,7 +41,7 @@
         <label>Profile picture (character only)</label>
         <div class="pfp-picker" id="regPfp"></div>
         <p style="margin-top:14px;"><button class="btn" id="regBtn">Create account</button></p>
-        <p class="form-error" id="regErr"></p><p class="form-success">You must verify your email before using your account.</p>
+        <p class="form-error" id="regErr"></p><p class="form-success">You must verify your email before using your account. If the message doesn't arrive, check spam or use the resend button below.</p><p><button class="btn btn-outline" id="resendRegVerify" type="button">Resend verification email</button></p>
       </div>
 
       <div class="form-box" id="loginBox">
@@ -174,11 +174,18 @@
           document.getElementById("regPass").value,
           selectedRegPfp
         );
-        err.textContent = r.ok ? (r.needsVerification ? "Account created! Verify your email using the link we sent before logging in." : "") : (r.error || "Unknown error");
+        err.textContent = r.ok ? (r.needsVerification ? (r.verificationSent ? "Account created! Verification email sent. Check your inbox and spam folder." : (r.error || "Account created, but the verification email was not sent. Use the resend button below.")) : "") : (r.error || "Unknown error");
         if (r.ok && !r.needsVerification) refresh().then(() => window.BFFFMAPProfiles?.setupAccount());
       } catch (e) {
         err.textContent = "Unexpected error: " + (e.message || e);
       }
+    };
+
+    document.getElementById("resendRegVerify").onclick = async () => {
+      const err = document.getElementById("regErr");
+      err.textContent = "Sending verification email…";
+      const r = await BFFFMAP.resendVerification();
+      err.textContent = r.ok ? "Verification email sent. Check your inbox and spam folder." : (r.error || "Could not send email.");
     };
 
     document.getElementById("logBtn").onclick = async () => {
