@@ -187,7 +187,7 @@
             row.querySelector("button").onclick = async () => {
               const r = await BFFFMAP.setVerified(u.uid || u.id, !isMod);
               if (!r.ok) alert(r.error);
-              refresh();
+              refresh().then(() => window.BFFFMAPProfiles?.setupAccount());
             };
             list.appendChild(row);
           });
@@ -219,7 +219,7 @@
           selectedRegPfp
         );
         err.textContent = r.ok ? "" : (r.error || "Unknown error");
-        if (r.ok) refresh();
+        if (r.ok) refresh().then(() => window.BFFFMAPProfiles?.setupAccount());
       } catch (e) {
         err.textContent = "Unexpected error: " + (e.message || e);
       }
@@ -232,7 +232,7 @@
         document.getElementById("logPass").value
       );
       document.getElementById("logErr").textContent = r.ok ? "" : r.error;
-      if (r.ok) refresh();
+      if (r.ok) refresh().then(() => window.BFFFMAPProfiles?.setupAccount());
     };
 
     document.getElementById("saveProf").onclick = async () => {
@@ -242,12 +242,12 @@
       });
       document.getElementById("profErr").textContent = r.ok ? "" : r.error;
       document.getElementById("profOk").textContent = r.ok ? "Saved." : "";
-      if (r.ok) refresh();
+      if (r.ok) refresh().then(() => window.BFFFMAPProfiles?.setupAccount());
     };
 
     document.getElementById("logoutBtn").onclick = async () => {
       await BFFFMAP.logout();
-      refresh();
+      refresh().then(() => window.BFFFMAPProfiles?.setupAccount());
     };
 
     document.getElementById("saveSite").onclick = async () => {
@@ -259,7 +259,7 @@
       document.getElementById("siteOk").textContent = r.ok ? "Saved." : "";
     };
 
-    refresh();
+    refresh().then(() => window.BFFFMAPProfiles?.setupAccount());
   </script>
 </body>
 </html>
