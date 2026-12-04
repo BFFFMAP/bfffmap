@@ -41,7 +41,7 @@
         <label>Profile picture (character only)</label>
         <div class="pfp-picker" id="regPfp"></div>
         <p style="margin-top:14px;"><button class="btn" id="regBtn">Create account</button></p>
-        <p class="form-error" id="regErr"></p>
+        <p class="form-error" id="regErr"></p><p class="form-success">You must verify your email before using your account.</p>
       </div>
 
       <div class="form-box" id="loginBox">
@@ -50,8 +50,8 @@
         <input id="logEmail" type="email" autocomplete="email">
         <label for="logPass">Password</label>
         <input id="logPass" type="password" autocomplete="current-password">
-        <p style="margin-top:14px;"><button class="btn" id="logBtn">Log in</button></p>
-        <p class="form-error" id="logErr"></p>
+        <p style="margin-top:14px;"><button class="btn" id="logBtn">Log in</button> <button class="btn btn-outline" id="googleBtn" type="button">Sign in with Google</button></p>
+        <p class="form-error" id="logErr"></p><p class="form-success" id="verifyNotice" style="display:none;">Check your inbox for a verification link. <button class="btn btn-outline" id="resendVerify" type="button">Resend verification email</button></p>
       </div>
     </div>
 
@@ -79,14 +79,6 @@
         <p class="form-error" id="profErr"></p>
         <p class="form-success" id="profOk"></p>
         <p style="margin-top:18px;font-size:0.9rem;color:var(--muted);" id="uidHelp"></p>
-      </div>
-
-      <div class="form-box" id="usersBox" style="display:none; max-width:560px;">
-        <h2>Other users</h2>
-        <p style="color:var(--muted); font-size:0.9rem; margin-bottom:12px;">
-          Moderators can view live vote results. Only you can grant or remove moderator.
-        </p>
-        <div id="userList"></div>
       </div>
 
       <div class="form-box" id="memberDirectoryBox" style="max-width:760px;">
@@ -158,51 +150,15 @@
         document.getElementById("profImg").src = "assets/characters/" + s + ".png";
       });
 
-      const usersBox = document.getElementById("usersBox");
       const siteBox = document.getElementById("siteEditBox");
       if (admin) {
-        usersBox.style.display = "";
         siteBox.style.display = "";
-        const list = document.getElementById("userList");
-        list.innerHTML = "<p style='color:var(--muted)'>Loading…</p>";
-        try {
-          const users = await BFFFMAP.listUsers();
-          list.innerHTML = "";
-          users.forEach(u => {
-            if (String(u.uid || u.id) === String(user.uid || user.id)) return;
-            const isMod = !!u.verified;
-            const row = document.createElement("div");
-            row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);";
-            row.innerHTML = `
-              <div style="display:flex;align-items:center;gap:10px;">
-                <img src="assets/characters/${u.pfp||'2369'}.png" style="width:36px;height:36px;border-radius:8px;object-fit:cover;">
-                <div>
-                  <strong>${u.displayName || "?"}</strong>
-                  <div style="font-size:0.8rem;color:var(--muted);">@${u.username || "?"}</div>
-                </div>
-              </div>
-              <button class="btn ${isMod ? 'btn-outline' : ''}" style="padding:8px 14px;font-size:0.85rem;">
-                ${isMod ? 'Remove moderator' : 'Make moderator'}
-              </button>`;
-            row.querySelector("button").onclick = async () => {
-              const r = await BFFFMAP.setVerified(u.uid || u.id, !isMod);
-              if (!r.ok) alert(r.error);
-              refresh().then(() => window.BFFFMAPProfiles?.setupAccount());
-            };
-            list.appendChild(row);
-          });
-          if (!list.children.length) list.innerHTML = '<p style="color:var(--muted);">No other users yet.</p>';
-        } catch (e) {
-          list.innerHTML = `<p class="form-error">${e.message || "Could not load users"}</p>`;
-        }
-
         try {
           const site = await BFFFMAP.getSite() || {};
           document.getElementById("siteStatus").value = site.status || "Episode 1 is in progress";
           document.getElementById("siteHero").value = site.hero || "28 contestants. 4 teams. 1 Fanny, Flower, Match and Pencil. This is BFFFMAP.";
         } catch (_) {}
       } else {
-        usersBox.style.display = "none";
         siteBox.style.display = "none";
       }
     }
@@ -218,8 +174,8 @@
           document.getElementById("regPass").value,
           selectedRegPfp
         );
-        err.textContent = r.ok ? "" : (r.error || "Unknown error");
-        if (r.ok) refresh().then(() => window.BFFFMAPProfiles?.setupAccount());
+        err.textContent = r.ok ? (r.needsVerification ? "Account created! Verify your email using the link we sent before logging in." : "") : (r.error || "Unknown error");
+        if (r.ok && !r.needsVerification) refresh().then(() => window.BFFFMAPProfiles?.setupAccount());
       } catch (e) {
         err.textContent = "Unexpected error: " + (e.message || e);
       }
@@ -232,9 +188,24 @@
         document.getElementById("logPass").value
       );
       document.getElementById("logErr").textContent = r.ok ? "" : r.error;
+      document.getElementById("verifyNotice").style.display = r.needsVerification ? "" : "none";
       if (r.ok) refresh().then(() => window.BFFFMAPProfiles?.setupAccount());
     };
 
+    document.getElementById("resendVerify").onclick = async () => {
+      const r = await BFFFMAP.resendVerification();
+      document.getElementById("logErr").textContent = r.ok ? "Verification email sent. Check your inbox." : (r.error || "Could not send email.");
+    };
+    document.getElementById("googleBtn").onclick = async () => {
+      let r = await BFFFMAP.googleLogin();
+      if (r.needsUsername) {
+        const username = prompt("Choose a username (3–20 letters, numbers, or underscores):");
+        if (!username) return;
+        r = await BFFFMAP.completeGoogleProfile(username, "2369");
+      }
+      if (!r.ok) { document.getElementById("logErr").textContent = r.error || "Google sign-in failed."; return; }
+      refresh().then(() => window.BFFFMAPProfiles?.setupAccount());
+    };
     document.getElementById("saveProf").onclick = async () => {
       const r = await BFFFMAP.updateProfile({
         displayName: document.getElementById("profDisplay").value,
