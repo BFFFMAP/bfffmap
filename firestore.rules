@@ -3,18 +3,18 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function isAdmin() {
       return request.auth != null
+        && request.auth.token.email_verified == true
         && request.auth.uid == 'wvCOOAApW6eaMjCJ16d0Ud2RJt33';
     }
-    function isSignedIn() { return request.auth != null; }
-    function isOwner(uid) { return isSignedIn() && request.auth.uid == uid; }
-    function userDoc(uid) {
-      return get(/databases/$(database)/documents/users/$(uid)).data;
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
     }
+    function isOwner(uid) { return request.auth != null && request.auth.uid == uid; }
     function isVerified() {
-      return isAdmin()
-        || (isSignedIn()
-            && exists(/databases/$(database)/documents/users/$(request.auth.uid))
-            && userDoc(request.auth.uid).verified == true);
+      return isSignedIn()
+        && (isAdmin()
+          || (exists(/databases/$(database)/documents/users/$(request.auth.uid))
+            && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.verified == true));
     }
 
     match /users/{uid} {
@@ -25,8 +25,8 @@ service cloud.firestore {
         && request.resource.data.pfp is string
         && request.resource.data.verified == false
         && request.resource.data.keys().hasOnly([
-          'username', 'displayName', 'pfp', 'verified', 'email', 'createdAt',
-          'bio', 'favoriteCharacter'
+          'username','displayName','pfp','verified','email','createdAt',
+          'bio','favoriteCharacter'
         ])
         && (!('bio' in request.resource.data) || (request.resource.data.bio is string && request.resource.data.bio.size() <= 240))
         && (!('favoriteCharacter' in request.resource.data) || request.resource.data.favoriteCharacter is string);
@@ -37,7 +37,9 @@ service cloud.firestore {
         && request.resource.data.email == resource.data.email
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['displayName', 'pfp', 'bio', 'favoriteCharacter'])
+          .hasOnly(['displayName','pfp','bio','favoriteCharacter'])
+        && (!('displayName' in request.resource.data) || (request.resource.data.displayName is string && request.resource.data.displayName.size() >= 1 && request.resource.data.displayName.size() <= 30))
+        && (!('pfp' in request.resource.data) || request.resource.data.pfp is string)
         && (!('bio' in request.resource.data) || (request.resource.data.bio is string && request.resource.data.bio.size() <= 240))
         && (!('favoriteCharacter' in request.resource.data) || request.resource.data.favoriteCharacter is string);
 
@@ -45,42 +47,46 @@ service cloud.firestore {
         && request.resource.data.username == resource.data.username
         && request.resource.data.email == resource.data.email
         && request.resource.data.createdAt == resource.data.createdAt
-        && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['verified', 'customRole', 'customRoleColor'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'displayName','pfp','bio','favoriteCharacter',
+          'verified','customRole','customRoleColor','directoryOrder'
+        ])
+        && (!('displayName' in request.resource.data) || (request.resource.data.displayName is string && request.resource.data.displayName.size() >= 1 && request.resource.data.displayName.size() <= 30))
+        && (!('pfp' in request.resource.data) || request.resource.data.pfp is string)
+        && (!('bio' in request.resource.data) || (request.resource.data.bio is string && request.resource.data.bio.size() <= 240))
+        && (!('favoriteCharacter' in request.resource.data) || request.resource.data.favoriteCharacter is string)
+        && (!('verified' in request.resource.data) || request.resource.data.verified is bool)
         && (!('customRole' in request.resource.data) || (request.resource.data.customRole is string && request.resource.data.customRole.size() <= 24))
-        && (!('customRoleColor' in request.resource.data) || (request.resource.data.customRoleColor is string && request.resource.data.customRoleColor.matches('^#[0-9a-fA-F]{6}$')));
+        && (!('customRoleColor' in request.resource.data) || (request.resource.data.customRoleColor is string && request.resource.data.customRoleColor.matches('^#[0-9a-fA-F]{6}$')))
+        && (!('directoryOrder' in request.resource.data) || request.resource.data.directoryOrder is number);
       allow delete: if false;
     }
 
     match /usernames/{username} {
-      allow read: if isSignedIn();
-      allow create: if isSignedIn()
-        && request.resource.data.uid == request.auth.uid
+      allow read: if true;
+      allow create: if isOwner(request.resource.data.uid)
         && request.resource.data.keys().hasOnly(['uid']);
       allow update, delete: if false;
     }
 
     match /votes_elim/{uid} {
       allow read: if isVerified();
-      allow create, update: if isOwner(uid)
+      allow create, update: if isSignedIn() && isOwner(uid)
         && request.resource.data.slug is string
-        && request.resource.data.keys().hasOnly(['slug', 'updatedAt']);
+        && request.resource.data.keys().hasOnly(['slug','updatedAt']);
       allow delete: if isOwner(uid);
     }
-
     match /votes_fav/{uid} {
       allow read: if isVerified();
-      allow create, update: if isOwner(uid)
+      allow create, update: if isSignedIn() && isOwner(uid)
         && request.resource.data.slug is string
-        && request.resource.data.keys().hasOnly(['slug', 'updatedAt']);
+        && request.resource.data.keys().hasOnly(['slug','updatedAt']);
       allow delete: if isOwner(uid);
     }
-
     match /site/{docId} {
       allow read: if true;
       allow write: if isAdmin();
     }
-
     match /charContent/{slug} {
       allow read: if true;
       allow write: if isAdmin();
