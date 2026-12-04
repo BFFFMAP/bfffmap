@@ -50,14 +50,19 @@
       if (!me) return;
       bio.value = me.bio || "";
       favorite.value = me.favoriteCharacter || "";
-      document.getElementById("saveExtras")?.addEventListener("click", async () => {
-        const msg = document.getElementById("extrasOk");
-        msg.textContent = "Saving…";
-        try { await updateOwnProfile({ bio: bio.value, favoriteCharacter: favorite.value }); msg.textContent = "Profile details saved."; }
-        catch (e) { msg.textContent = e.message || "Could not save profile."; }
-      });
+      const saveExtras = document.getElementById("saveExtras");
+      if (saveExtras && !saveExtras.dataset.bound) {
+        saveExtras.dataset.bound = "1";
+        saveExtras.addEventListener("click", async () => {
+          const msg = document.getElementById("extrasOk");
+          msg.textContent = "Saving…";
+          try { await updateOwnProfile({ bio: bio.value, favoriteCharacter: favorite.value }); msg.textContent = "Profile details saved."; }
+          catch (e) { msg.textContent = e.message || "Could not save profile."; }
+        });
+      }
       const list = document.getElementById("userList");
       if (list && me.uid === cfg.adminUid) {
+        list.querySelectorAll(".admin-role-editor").forEach(el => el.remove());
         const users = await window.BFFFMAP.listUsers();
         users.filter(u => String(u.uid || u.id) !== String(me.uid)).forEach(u => {
           const row = document.createElement("div");
@@ -105,6 +110,7 @@
     const uid = new URLSearchParams(location.search).get("uid");
     if (!uid) { root.textContent = "No account selected."; return; }
     try {
+      await window.BFFFMAP.currentUser();
       const u = await getProfile(uid);
       if (!u) { root.textContent = "Profile not found."; return; }
       const char = chars().find(c => c.slug === u.favoriteCharacter);
@@ -112,6 +118,6 @@
       root.innerHTML = '<div class="form-box profile-view"><img class="profile-view-avatar" src="assets/characters/' + (chars().some(c => c.slug === u.pfp) ? esc(u.pfp) : "2369") + '.png" alt=""><h1>' + esc(u.displayName || u.username || "User") + '</h1><p class="profile-handle">@' + esc(u.username || "user") + ' ' + role + '</p><h2>About</h2><p class="profile-bio">' + esc(u.bio || "This user has not written a bio yet.") + '</p>' + (char ? '<div class="profile-featured"><img src="assets/characters/' + esc(char.slug) + '.png" alt=""><div><strong>Favorite character</strong><div>' + esc(char.name) + '</div></div></div>' : '<p class="profile-muted">No favorite character selected.</p>') + '</div>';
     } catch (e) { root.textContent = e.message || "Could not load this profile."; }
   }
-  document.addEventListener("DOMContentLoaded", () => { setupAccount(); setupViewer(); });
-  window.BFFFMAPProfiles = { getProfile, updateOwnProfile, setRole };
+  document.addEventListener("DOMContentLoaded", setupViewer);
+  window.BFFFMAPProfiles = { getProfile, updateOwnProfile, setRole, setupAccount };
 })();
