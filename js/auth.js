@@ -71,7 +71,8 @@ const FB = {
     this.ready = (async () => {
       const { initializeApp } = await import("https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js");
       const { getAuth, onAuthStateChanged, createUserWithEmailAndPassword,
-              signInWithEmailAndPassword, signOut } =
+              signInWithEmailAndPassword, signOut, sendEmailVerification,
+              GoogleAuthProvider, signInWithPopup, reload } =
         await import("https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js");
       const { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs,
               query, where, serverTimestamp } =
@@ -82,6 +83,7 @@ const FB = {
       this.db = getFirestore(app);
       this._api = {
         createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut,
+        sendEmailVerification, GoogleAuthProvider, signInWithPopup, reload,
         doc, getDoc, setDoc, updateDoc, collection, getDocs, query, where, serverTimestamp
       };
 
@@ -118,6 +120,7 @@ const FB = {
     await this.init();
     const u = this._userCache;
     if (!u) return null;
+    if (this.auth?.currentUser && !this.auth.currentUser.emailVerified) return null;
     return {
       ...u,
       id: u.uid,
@@ -179,7 +182,9 @@ const FB = {
       }
 
       this._userCache = { uid, email, username, displayName, pfp, verified: false };
-      return { ok: true, user: await this.currentUser() };
+      try { await this._api.sendEmailVerification(cred.user); }
+      catch (e) { return { ok: false, error: "Account created, but verification email could not be sent: " + (e.message || e) }; }
+      return { ok: true, needsVerification: true };
     } catch (e) {
       return { ok: false, error: "Register failed: " + (e.message || String(e)) };
     }
@@ -188,10 +193,11 @@ const FB = {
   async login(email, password) {
     await this.init();
     try {
-      await this._api.signInWithEmailAndPassword(this.auth, (email || "").trim(), password || "");
-      // onAuthStateChanged will refresh cache; small wait
-      await new Promise(r => setTimeout(r, 300));
-      await this.init();
+      const cred = await this._api.signInWithEmailAndPassword(this.auth, (email || "").trim(), password || "");
+      await this._api.reload(cred.user);
+      if (!cred.user.emailVerified) return { ok: false, needsVerification: true, error: "Please verify your email before signing in. Check your inbox or resend the verification email." };
+      await new Promise(r => setTimeout(r, 250));
+      this._userCache = { ...(this._userCache || {}), uid: cred.user.uid, email: cred.user.email, emailVerified: true };
       return { ok: true, user: await this.currentUser() };
     } catch (e) {
       return { ok: false, error: "Invalid email or password." };
@@ -202,6 +208,48 @@ const FB = {
     await this.init();
     await this._api.signOut(this.auth);
     this._userCache = null;
+  },
+  async resendVerification() {
+    await this.init();
+    const user = this.auth.currentUser;
+    if (!user) return { ok: false, error: "Log in with your email and password first." };
+    if (user.emailVerified) return { ok: true, error: "Your email is already verified." };
+    try { await this._api.sendEmailVerification(user); return { ok: true }; }
+    catch (e) { return { ok: false, error: e.message || "Could not send verification email." }; }
+  },
+  async googleLogin() {
+    await this.init();
+    try {
+      const provider = new this._api.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
+      const cred = await this._api.signInWithPopup(this.auth, provider);
+      const ref = this._api.doc(this.db, "users", cred.user.uid);
+      const snap = await this._api.getDoc(ref);
+      if (!snap.exists()) return { ok: true, needsUsername: true };
+      this._userCache = { uid: cred.user.uid, email: cred.user.email, emailVerified: true, ...snap.data() };
+      return { ok: true, user: await this.currentUser() };
+    } catch (e) {
+      return { ok: false, error: e.code === "auth/operation-not-allowed" ? "Enable Google in Firebase Console → Authentication → Sign-in method." : (e.message || "Google sign-in failed.") };
+    }
+  },
+  async completeGoogleProfile(username, pfp) {
+    await this.init();
+    const user = this.auth.currentUser;
+    if (!user || !user.emailVerified) return { ok: false, error: "Complete Google sign-in first." };
+    username = String(username || "").trim().toLowerCase();
+    if (!/^[a-z0-9_]{3,20}$/.test(username)) return { ok: false, error: "Username: 3–20 chars, a-z, 0-9, underscore." };
+    const unameRef = this._api.doc(this.db, "usernames", username);
+    const existing = await this._api.getDoc(unameRef);
+    if (existing.exists()) return { ok: false, error: "Username already taken." };
+    const displayName = String(user.displayName || username).slice(0, 30);
+    pfp = CHARACTERS.some(c => c.slug === pfp) ? pfp : "2369";
+    const data = { username, displayName, pfp, verified: false, email: user.email || "", createdAt: Date.now() };
+    try {
+      await this._api.setDoc(this._api.doc(this.db, "users", user.uid), data);
+      await this._api.setDoc(unameRef, { uid: user.uid });
+      this._userCache = { uid: user.uid, email: user.email, emailVerified: true, ...data };
+      return { ok: true, user: await this.currentUser() };
+    } catch (e) { return { ok: false, error: e.message || "Could not create your profile." }; }
   },
 
   async updateProfile({ displayName, pfp }) {
@@ -233,6 +281,23 @@ const FB = {
     return snap.docs.map(d => ({ uid: d.id, id: d.id, ...d.data() }));
   },
 
+  async adminUpdateUser(targetUid, patch) {
+    await this.init();
+    const me = await this.currentUser();
+    if (!me || !this.isAdmin(me.uid)) return { ok: false, error: "Admin only." };
+    const allowed = ["displayName", "pfp", "bio", "favoriteCharacter", "customRole", "customRoleColor", "verified", "directoryOrder"];
+    const clean = {};
+    for (const key of allowed) if (Object.prototype.hasOwnProperty.call(patch, key)) clean[key] = patch[key];
+    if (clean.displayName != null && (String(clean.displayName).trim().length < 1 || String(clean.displayName).length > 30)) return { ok: false, error: "Display name must be 1–30 characters." };
+    if (clean.pfp != null && !CHARACTERS.some(c => c.slug === clean.pfp)) return { ok: false, error: "Invalid character." };
+    if (clean.bio != null && String(clean.bio).length > 240) return { ok: false, error: "Bio must be 240 characters or fewer." };
+    if (clean.favoriteCharacter != null && clean.favoriteCharacter !== "" && !CHARACTERS.some(c => c.slug === clean.favoriteCharacter)) return { ok: false, error: "Invalid favorite character." };
+    if (clean.customRole != null && String(clean.customRole).length > 24) return { ok: false, error: "Role must be 24 characters or fewer." };
+    if (clean.customRoleColor != null && !/^#[0-9a-fA-F]{6}$/.test(clean.customRoleColor)) return { ok: false, error: "Invalid role color." };
+    if (clean.directoryOrder != null && !Number.isFinite(Number(clean.directoryOrder))) return { ok: false, error: "Invalid directory order." };
+    try { await this._api.updateDoc(this._api.doc(this.db, "users", targetUid), clean); return { ok: true }; }
+    catch (e) { return { ok: false, error: e.message || "Could not update account." }; }
+  },
   async setVerified(targetUid, verified) {
     await this.init();
     const me = await this.currentUser();
@@ -485,6 +550,10 @@ const BFFFMAP = {
   async setVerified(id, v) {
     return useFirebase() ? FB.setVerified(id, v) : Local.setVerified(id, v);
   },
+  async resendVerification() { return useFirebase() ? FB.resendVerification() : { ok: false, error: "Email verification requires Firebase." }; },
+  async googleLogin() { return useFirebase() ? FB.googleLogin() : { ok: false, error: "Google sign-in requires Firebase." }; },
+  async completeGoogleProfile(username, pfp) { return useFirebase() ? FB.completeGoogleProfile(username, pfp) : { ok: false, error: "Google sign-in requires Firebase." }; },
+  async adminUpdateUser(id, patch) { return useFirebase() ? FB.adminUpdateUser(id, patch) : { ok: false, error: "Admin management requires Firebase." }; },
   async castVote(type, slug) {
     return useFirebase() ? FB.castVote(type, slug) : Local.castVote(type, slug);
   },
