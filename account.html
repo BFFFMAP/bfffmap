@@ -24,7 +24,7 @@
   <div class="container">
     <div class="team-header">
       <h1>Account</h1>
-      <p class="leader-line" id="modeLine">Loading…</p>
+      <p class="leader-line">Sign up, log in, or manage your profile.</p>
     </div>
 
     <div id="authPanels">
@@ -52,7 +52,6 @@
         <input id="logPass" type="password" autocomplete="current-password">
         <p style="margin-top:14px;"><button class="btn" id="logBtn">Log in</button></p>
         <p class="form-error" id="logErr"></p>
-        <p style="margin-top:10px;color:var(--muted);font-size:0.85rem;" id="localLoginHint"></p>
       </div>
     </div>
 
@@ -73,15 +72,26 @@
         </p>
         <p class="form-error" id="profErr"></p>
         <p class="form-success" id="profOk"></p>
-        <p style="margin-top:16px;font-size:0.85rem;color:var(--muted);" id="uidHelp"></p>
+        <p style="margin-top:18px;font-size:0.9rem;color:var(--muted);" id="uidHelp"></p>
       </div>
 
-      <div class="form-box" id="verifyBox" style="display:none; max-width:560px;">
-        <h2>Verify users (admin only)</h2>
+      <div class="form-box" id="usersBox" style="display:none; max-width:560px;">
+        <h2>Other users</h2>
         <p style="color:var(--muted); font-size:0.9rem; margin-bottom:12px;">
-          Verified accounts can view live vote graphs. Only the admin UID in config can do this.
+          Moderators can view live vote results. Only you can grant or remove moderator.
         </p>
         <div id="userList"></div>
+      </div>
+
+      <div class="form-box" id="siteEditBox" style="display:none; max-width:560px;">
+        <h2>Site status</h2>
+        <label for="siteStatus">Homepage status line</label>
+        <input id="siteStatus" type="text" placeholder="Episode 1 is in progress">
+        <label for="siteHero">Homepage subtitle</label>
+        <input id="siteHero" type="text" placeholder="28 contestants. 4 teams. …">
+        <p style="margin-top:14px;"><button class="btn" id="saveSite">Save site text</button></p>
+        <p class="form-error" id="siteErr"></p>
+        <p class="form-success" id="siteOk"></p>
       </div>
     </div>
   </div>
@@ -111,14 +121,6 @@
 
     async function refresh() {
       await BFFFMAP.renderNav("");
-      const mode = BFFFMAP.mode();
-      document.getElementById("modeLine").textContent =
-        mode === "firebase"
-          ? "Real accounts (Firebase) — secure rules required"
-          : "Local demo mode — votes stay on this browser only. See SETUP.md for Firebase.";
-      document.getElementById("localLoginHint").textContent =
-        mode === "local" ? "Demo mode: you can log in with username instead of email." : "";
-
       const user = await BFFFMAP.currentUser();
       if (!user) {
         document.getElementById("authPanels").style.display = "";
@@ -131,32 +133,34 @@
       selectedProfPfp = user.pfp || "2369";
       document.getElementById("profDisplay").value = user.displayName || "";
       document.getElementById("profImg").src = "assets/characters/" + selectedProfPfp + ".png";
+
       const admin = BFFFMAP.isAdminUser(user);
-      document.getElementById("profMeta").textContent =
-        `@${user.username || "?"} · ${user.verified ? "Verified ✓" : "Not verified"}` +
-        (admin ? " · Admin" : "");
-      document.getElementById("uidHelp").textContent =
-        mode === "firebase"
-          ? ("Your UID (for adminUid in config.js / firestore.rules): " + (user.uid || user.id))
-          : ("Local user id: " + user.id + (user.id === 1 ? " (admin in demo mode)" : ""));
+      // Non-moderators must not see that they aren't moderators
+      let meta = "@" + (user.username || "?");
+      if (admin) meta += " · Admin";
+      else if (user.verified) meta += " · Moderator";
+      document.getElementById("profMeta").textContent = meta;
+
+      document.getElementById("uidHelp").textContent = "User ID = " + (user.uid || user.id || "");
+
       buildPfpPicker("profPfp", selectedProfPfp, s => {
         selectedProfPfp = s;
         document.getElementById("profImg").src = "assets/characters/" + s + ".png";
       });
 
-      const vbox = document.getElementById("verifyBox");
+      const usersBox = document.getElementById("usersBox");
+      const siteBox = document.getElementById("siteEditBox");
       if (admin) {
-        vbox.style.display = "";
+        usersBox.style.display = "";
+        siteBox.style.display = "";
         const list = document.getElementById("userList");
-        list.innerHTML = "<p style='color:var(--muted)'>Loading users…</p>";
+        list.innerHTML = "<p style='color:var(--muted)'>Loading…</p>";
         try {
           const users = await BFFFMAP.listUsers();
           list.innerHTML = "";
           users.forEach(u => {
-            if ((u.uid || u.id) === (user.uid || user.id) || u.id === 1 && mode === "local") {
-              // skip self in local for id 1 still show others only
-            }
             if (String(u.uid || u.id) === String(user.uid || user.id)) return;
+            const isMod = !!u.verified;
             const row = document.createElement("div");
             row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);";
             row.innerHTML = `
@@ -164,39 +168,51 @@
                 <img src="assets/characters/${u.pfp||'2369'}.png" style="width:36px;height:36px;border-radius:8px;object-fit:cover;">
                 <div>
                   <strong>${u.displayName || "?"}</strong>
-                  <div style="font-size:0.8rem;color:var(--muted);">@${u.username || "?"} · ${u.uid || u.id}</div>
+                  <div style="font-size:0.8rem;color:var(--muted);">@${u.username || "?"}</div>
                 </div>
               </div>
-              <button class="btn ${u.verified ? 'btn-outline' : ''}" style="padding:8px 14px;font-size:0.85rem;">
-                ${u.verified ? 'Unverify' : 'Verify'}
+              <button class="btn ${isMod ? 'btn-outline' : ''}" style="padding:8px 14px;font-size:0.85rem;">
+                ${isMod ? 'Remove moderator' : 'Make moderator'}
               </button>`;
             row.querySelector("button").onclick = async () => {
-              const r = await BFFFMAP.setVerified(u.uid || u.id, !u.verified);
+              const r = await BFFFMAP.setVerified(u.uid || u.id, !isMod);
               if (!r.ok) alert(r.error);
               refresh();
             };
             list.appendChild(row);
           });
-          if (list.children.length === 0) list.innerHTML = '<p style="color:var(--muted);">No other users yet.</p>';
+          if (!list.children.length) list.innerHTML = '<p style="color:var(--muted);">No other users yet.</p>';
         } catch (e) {
-          list.innerHTML = `<p class="form-error">Could not load users. ${e.message || ""}</p>`;
+          list.innerHTML = `<p class="form-error">${e.message || "Could not load users"}</p>`;
         }
+
+        try {
+          const site = await BFFFMAP.getSite() || {};
+          document.getElementById("siteStatus").value = site.status || "Episode 1 is in progress";
+          document.getElementById("siteHero").value = site.hero || "28 contestants. 4 teams. 1 Fanny, Flower, Match and Pencil. This is BFFFMAP.";
+        } catch (_) {}
       } else {
-        vbox.style.display = "none";
+        usersBox.style.display = "none";
+        siteBox.style.display = "none";
       }
     }
 
     document.getElementById("regBtn").onclick = async () => {
-      document.getElementById("regErr").textContent = "Creating…";
-      const r = await BFFFMAP.register(
-        document.getElementById("regEmail").value,
-        document.getElementById("regUser").value,
-        document.getElementById("regDisplay").value,
-        document.getElementById("regPass").value,
-        selectedRegPfp
-      );
-      document.getElementById("regErr").textContent = r.ok ? "" : r.error;
-      if (r.ok) refresh();
+      const err = document.getElementById("regErr");
+      err.textContent = "Creating…";
+      try {
+        const r = await BFFFMAP.register(
+          document.getElementById("regEmail").value,
+          document.getElementById("regUser").value,
+          document.getElementById("regDisplay").value,
+          document.getElementById("regPass").value,
+          selectedRegPfp
+        );
+        err.textContent = r.ok ? "" : (r.error || "Unknown error");
+        if (r.ok) refresh();
+      } catch (e) {
+        err.textContent = "Unexpected error: " + (e.message || e);
+      }
     };
 
     document.getElementById("logBtn").onclick = async () => {
@@ -222,6 +238,15 @@
     document.getElementById("logoutBtn").onclick = async () => {
       await BFFFMAP.logout();
       refresh();
+    };
+
+    document.getElementById("saveSite").onclick = async () => {
+      const r = await BFFFMAP.setSite({
+        status: document.getElementById("siteStatus").value.trim(),
+        hero: document.getElementById("siteHero").value.trim()
+      });
+      document.getElementById("siteErr").textContent = r.ok ? "" : (r.error || "Failed");
+      document.getElementById("siteOk").textContent = r.ok ? "Saved." : "";
     };
 
     refresh();

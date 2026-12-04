@@ -23,7 +23,7 @@
 
   <div class="hero">
     <h1>Battle For <span>Fanny, Flower, Match & Pencil</span></h1>
-    <p>28 contestants. 4 teams. 1 prize that is literally just four BFDI plushies stapled together. Welcome to BFFFMAP.</p>
+    <p id="heroText">28 contestants. 4 teams. 1 Fanny, Flower, Match and Pencil. This is BFFFMAP.</p>
     <div class="btn-row">
       <a href="episodes.html" class="btn">Watch Episodes</a>
       <a href="vote.html" class="btn btn-outline">Vote Now</a>
@@ -32,7 +32,7 @@
 
   <div class="container">
     <div class="status-box">
-      <strong>Current Status:</strong> Episode 1 is out. Voting is open!
+      <strong>Current Status:</strong> <span id="statusText">Episode 1 is in progress</span>
     </div>
 
     <h2 class="section-title">The Teams</h2>
@@ -69,6 +69,17 @@
   </footer>
   <script src="js/config.js"></script>
   <script src="js/auth.js"></script>
-  <script>BFFFMAP.renderNav("");</script>
+  <script>
+    (async () => {
+      await BFFFMAP.renderNav("");
+      try {
+        const site = await BFFFMAP.getSite();
+        if (site) {
+          if (site.hero) document.getElementById("heroText").textContent = site.hero;
+          if (site.status) document.getElementById("statusText").textContent = site.status;
+        }
+      } catch (_) {}
+    })();
+  </script>
 </body>
 </html>
