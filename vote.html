@@ -106,23 +106,139 @@
   <script src="js/auth.js"></script>
   <script>
     async function main() {
-      await BFFFMAP.renderNav("");
-      const user = await BFFFMAP.currentUser();
       const status = document.getElementById("statusBox");
+      try {
+        await BFFFMAP.renderNav("");
+      } catch (e) {
+        console.warn(e);
+      }
+
+      let user = null;
+      try {
+        user = await BFFFMAP.currentUser();
+      } catch (e) {
+        console.warn(e);
+      }
+
       if (!user) {
         status.innerHTML = 'Not logged in. <a href="account.html">Create an account or log in</a> to vote.';
       } else {
         let extra = "";
         if (BFFFMAP.isAdminUser(user)) extra = " · Admin";
         else if (user.verified) extra = " · Moderator";
-        status.innerHTML = `Logged in as <strong>${user.displayName}</strong> (@${user.username})` + extra;
+        status.innerHTML = "Logged in as <strong>" + (user.displayName || "?") + "</strong> (@" + (user.username || "?") + ")" + extra;
       }
 
-      async function setupGrid("elimGrid", "elim", "submitElim", "elimMsg");
+      async function setupGrid(gridId, type, btnId, msgId) {
+        const cards = document.querySelectorAll("#" + gridId + " .icon-card");
+        const btn = document.getElementById(btnId);
+        const msg = document.getElementById(msgId);
+        let selected = null;
+
+        let existing = null;
+        try { existing = await BFFFMAP.myVote(type); } catch (_) {}
+
+        if (existing) {
+          cards.forEach(c => {
+            if (c.dataset.slug === existing) {
+              c.classList.add("selected");
+              selected = existing;
+              btn.disabled = false;
+              btn.textContent = "Update vote: " + c.dataset.name;
+              msg.textContent = "Current vote: " + c.dataset.name;
+            }
+          });
+        }
+
+        cards.forEach(card => {
+          card.addEventListener("click", async () => {
+            let u = null;
+            try { u = await BFFFMAP.currentUser(); } catch (_) {}
+            if (!u) {
+              msg.textContent = "Log in to vote.";
+              return;
+            }
+            cards.forEach(c => c.classList.remove("selected"));
+            card.classList.add("selected");
+            selected = card.dataset.slug;
+            btn.disabled = false;
+            btn.textContent = "Vote for " + card.dataset.name;
+          });
+        });
+
+        btn.addEventListener("click", async () => {
+          if (!selected) return;
+          btn.disabled = true;
+          try {
+            const r = await BFFFMAP.castVote(type, selected);
+            if (!r.ok) {
+              msg.textContent = r.error || "Vote failed";
+              btn.disabled = false;
+              return;
+            }
+            const name = [...cards].find(c => c.dataset.slug === selected)?.dataset.name || selected;
+            msg.textContent = "Vote recorded: " + name;
+            btn.textContent = "Update vote: " + name;
+            btn.disabled = false;
+            await renderCharts();
+          } catch (e) {
+            msg.textContent = e.message || "Vote failed";
+            btn.disabled = false;
+          }
+        });
+      }
+
+      async function renderCharts() {
+        let u = null;
+        try { u = await BFFFMAP.currentUser(); } catch (_) {}
+        const section = document.getElementById("resultsSection");
+        if (!u || !(u.verified || BFFFMAP.isAdminUser(u))) {
+          section.style.display = "none";
+          return;
+        }
+        section.style.display = "";
+
+        async function fill(type, chartId, allowedSlugs) {
+          let counts = {};
+          try { counts = await BFFFMAP.tally(type); } catch (_) { counts = {}; }
+          const total = Object.values(counts).reduce((a, b) => a + b, 0) || 1;
+          const entries = (allowedSlugs || Object.keys(counts))
+            .map(slug => {
+              const char = BFFFMAP.CHARACTERS.find(c => c.slug === slug);
+              return { slug, name: char ? char.name : slug, n: counts[slug] || 0 };
+            })
+            .sort((a, b) => b.n - a.n);
+
+          const el = document.getElementById(chartId);
+          if (entries.every(e => e.n === 0)) {
+            el.innerHTML = '<p style="color:var(--muted);">No votes yet.</p>';
+            return;
+          }
+          el.innerHTML = entries.map(e => {
+            const pct = Math.round((e.n / total) * 100);
+            return '<div class="bar-row">' +
+              '<img src="assets/characters/' + e.slug + '.png" alt="">' +
+              '<div class="bar-label">' + e.name + '</div>' +
+              '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%"></div></div>' +
+              '<div class="bar-count">' + e.n + '</div>' +
+              '</div>';
+          }).join("");
+        }
+
+        await fill("elim", "elimChart", BFFFMAP.ELIMINATE_SLUGS);
+        await fill("fav", "favChart", BFFFMAP.CHARACTERS.map(c => c.slug));
+      }
+
+      await setupGrid("elimGrid", "elim", "submitElim", "elimMsg");
       await setupGrid("favGrid", "fav", "submitFav", "favMsg");
       await renderCharts();
     }
-    main();
+
+    main().catch(e => {
+      console.error(e);
+      const status = document.getElementById("statusBox");
+      if (status) status.textContent = "Could not load vote page. Try refreshing.";
+    });
   </script>
 </body>
 </html>
