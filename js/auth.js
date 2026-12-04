@@ -1,0 +1,452 @@
+/* BFFFMAP accounts + votes
+   - Production: Firebase Auth + Firestore (when config.firebase is set)
+   - Demo: localStorage (only when firebase is null) — not shared across browsers
+*/
+
+const CHARACTERS = [
+  { slug: "2369", name: "2369" },
+  { slug: "amethyst", name: "Amethyst" },
+  { slug: "animated", name: "Animated" },
+  { slug: "axe", name: "Axe" },
+  { slug: "bacon", name: "Bacon" },
+  { slug: "burger", name: "Burger" },
+  { slug: "calm-and-peaceful-leafy", name: "Calm and Peaceful Leafy" },
+  { slug: "cupcake", name: "Cupcake" },
+  { slug: "davidora", name: "Davidora" },
+  { slug: "evil-balloony", name: "Evil Balloony" },
+  { slug: "firey-sr", name: "Firey Sr." },
+  { slug: "glasses", name: "Glasses" },
+  { slug: "ice-cream", name: "Ice Cream" },
+  { slug: "im-with-stupid", name: "I'm With Stupid" },
+  { slug: "macaroni-and-cheese-cup", name: "Macaroni and Cheese Cup" },
+  { slug: "mask", name: "Mask" },
+  { slug: "mr-game-and-watch", name: "Mr. Game and Watch" },
+  { slug: "pointy", name: "Pointy" },
+  { slug: "roboty-2", name: "Roboty 2.0" },
+  { slug: "rupee", name: "₹" },
+  { slug: "seventeen-ball", name: "17-Ball" },
+  { slug: "shades", name: "Shades" },
+  { slug: "skull", name: "Skull" },
+  { slug: "soccer-ball", name: "Soccer Ball" },
+  { slug: "sparkle", name: "Sparkle" },
+  { slug: "stupid", name: "Stupid" },
+  { slug: "tic", name: "Tic" },
+  { slug: "tac", name: "Tac" },
+  { slug: "toe", name: "Toe" },
+  { slug: "verity", name: "Verity" },
+];
+
+const ELIMINATE_SLUGS = [
+  "amethyst", "animated", "axe", "calm-and-peaceful-leafy",
+  "macaroni-and-cheese-cup", "mask", "seventeen-ball"
+];
+
+function cfg() {
+  return window.BFFFMAP_CONFIG || { firebase: null, adminUid: "" };
+}
+
+function useFirebase() {
+  return !!(cfg().firebase && cfg().firebase.apiKey && cfg().firebase.apiKey !== "PASTE_API_KEY");
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function rootPrefixFromPath() {
+  if (location.pathname.includes("/characters/") || location.pathname.includes("/teams/")) return "../";
+  return "";
+}
+
+/* ---------------- Firebase backend ---------------- */
+const FB = {
+  ready: null,
+  auth: null,
+  db: null,
+  _userCache: null,
+
+  async init() {
+    if (this.ready) return this.ready;
+    this.ready = (async () => {
+      const { initializeApp } = await import("https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js");
+      const { getAuth, onAuthStateChanged, createUserWithEmailAndPassword,
+              signInWithEmailAndPassword, signOut } =
+        await import("https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js");
+      const { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs,
+              query, where, serverTimestamp } =
+        await import("https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js");
+
+      const app = initializeApp(cfg().firebase);
+      this.auth = getAuth(app);
+      this.db = getFirestore(app);
+      this._api = {
+        createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut,
+        doc, getDoc, setDoc, updateDoc, collection, getDocs, query, where, serverTimestamp
+      };
+
+      await new Promise(resolve => {
+        onAuthStateChanged(this.auth, async (fbUser) => {
+          if (!fbUser) this._userCache = null;
+          else {
+            try {
+              const snap = await getDoc(doc(this.db, "users", fbUser.uid));
+              this._userCache = snap.exists()
+                ? { uid: fbUser.uid, email: fbUser.email, ...snap.data() }
+                : { uid: fbUser.uid, email: fbUser.email, username: "?", displayName: "User", pfp: "2369", verified: false };
+            } catch {
+              this._userCache = { uid: fbUser.uid, email: fbUser.email, username: "?", displayName: "User", pfp: "2369", verified: false };
+            }
+          }
+          resolve();
+        });
+      });
+    })();
+    return this.ready;
+  },
+
+  isAdmin(uid) {
+    const a = cfg().adminUid;
+    return !!(a && uid && a === uid);
+  },
+
+  async currentUser() {
+    await this.init();
+    const u = this._userCache;
+    if (!u) return null;
+    return {
+      ...u,
+      id: u.uid,
+      verified: !!(u.verified || this.isAdmin(u.uid))
+    };
+  },
+
+  async register(email, username, displayName, password, pfp) {
+    await this.init();
+    const { createUserWithEmailAndPassword, doc, getDoc, setDoc, serverTimestamp } = this._api;
+    email = (email || "").trim().toLowerCase();
+    username = (username || "").trim().toLowerCase();
+    displayName = (displayName || "").trim();
+    pfp = pfp || "2369";
+
+    if (!email.includes("@")) return { ok: false, error: "Enter a valid email." };
+    if (!/^[a-z0-9_]{3,20}$/.test(username)) return { ok: false, error: "Username: 3–20 chars, a-z, 0-9, underscore." };
+    if (displayName.length < 1 || displayName.length > 30) return { ok: false, error: "Display name must be 1–30 characters." };
+    if ((password || "").length < 6) return { ok: false, error: "Password must be at least 6 characters." };
+    if (!CHARACTERS.some(c => c.slug === pfp)) pfp = "2369";
+
+    // unique username
+    const unameRef = doc(this.db, "usernames", username);
+    const existing = await getDoc(unameRef);
+    if (existing.exists()) return { ok: false, error: "Username already taken." };
+
+    let cred;
+    try {
+      cred = await createUserWithEmailAndPassword(this.auth, email, password);
+    } catch (e) {
+      const map = {
+        "auth/email-already-in-use": "Email already in use.",
+        "auth/invalid-email": "Invalid email.",
+        "auth/weak-password": "Password too weak."
+      };
+      return { ok: false, error: map[e.code] || e.message || "Could not create account." };
+    }
+
+    const uid = cred.user.uid;
+    try {
+      await setDoc(doc(this.db, "users", uid), {
+        username,
+        displayName,
+        pfp,
+        verified: false,
+        email,
+        createdAt: Date.now()
+      });
+      await setDoc(unameRef, { uid });
+    } catch (e) {
+      return { ok: false, error: "Account created but profile failed: " + (e.message || "unknown") };
+    }
+
+    this._userCache = { uid, email, username, displayName, pfp, verified: false };
+    return { ok: true, user: await this.currentUser() };
+  },
+
+  async login(email, password) {
+    await this.init();
+    try {
+      await this._api.signInWithEmailAndPassword(this.auth, (email || "").trim(), password || "");
+      // onAuthStateChanged will refresh cache; small wait
+      await new Promise(r => setTimeout(r, 300));
+      await this.init();
+      return { ok: true, user: await this.currentUser() };
+    } catch (e) {
+      return { ok: false, error: "Invalid email or password." };
+    }
+  },
+
+  async logout() {
+    await this.init();
+    await this._api.signOut(this.auth);
+    this._userCache = null;
+  },
+
+  async updateProfile({ displayName, pfp }) {
+    await this.init();
+    const u = await this.currentUser();
+    if (!u) return { ok: false, error: "Not logged in." };
+    const patch = {};
+    if (displayName != null) {
+      displayName = String(displayName).trim();
+      if (displayName.length < 1 || displayName.length > 30) return { ok: false, error: "Display name must be 1–30 characters." };
+      patch.displayName = displayName;
+    }
+    if (pfp != null) {
+      if (!CHARACTERS.some(c => c.slug === pfp)) return { ok: false, error: "Invalid character pfp." };
+      patch.pfp = pfp;
+    }
+    try {
+      await this._api.updateDoc(this._api.doc(this.db, "users", u.uid), patch);
+      this._userCache = { ...this._userCache, ...patch };
+      return { ok: true, user: await this.currentUser() };
+    } catch (e) {
+      return { ok: false, error: e.message || "Update failed." };
+    }
+  },
+
+  async listUsers() {
+    await this.init();
+    const snap = await this._api.getDocs(this._api.collection(this.db, "users"));
+    return snap.docs.map(d => ({ uid: d.id, id: d.id, ...d.data() }));
+  },
+
+  async setVerified(targetUid, verified) {
+    await this.init();
+    const me = await this.currentUser();
+    if (!me || !this.isAdmin(me.uid)) return { ok: false, error: "Only the admin can verify accounts." };
+    if (targetUid === me.uid) return { ok: false, error: "Admin is always verified." };
+    try {
+      await this._api.updateDoc(this._api.doc(this.db, "users", targetUid), { verified: !!verified });
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: e.message || "Failed (check Firestore rules / adminUid)." };
+    }
+  },
+
+  async castVote(type, slug) {
+    await this.init();
+    const me = await this.currentUser();
+    if (!me) return { ok: false, error: "Log in to vote." };
+    const col = type === "elim" ? "votes_elim" : "votes_fav";
+    if (type === "elim" && !ELIMINATE_SLUGS.includes(slug)) return { ok: false, error: "Not up for elimination." };
+    if (type === "fav" && !CHARACTERS.some(c => c.slug === slug)) return { ok: false, error: "Invalid character." };
+    try {
+      await this._api.setDoc(this._api.doc(this.db, col, me.uid), {
+        slug,
+        updatedAt: Date.now()
+      });
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: e.message || "Vote failed." };
+    }
+  },
+
+  async myVote(type) {
+    await this.init();
+    const me = await this.currentUser();
+    if (!me) return null;
+    const col = type === "elim" ? "votes_elim" : "votes_fav";
+    try {
+      const snap = await this._api.getDoc(this._api.doc(this.db, col, me.uid));
+      return snap.exists() ? snap.data().slug : null;
+    } catch {
+      return null;
+    }
+  },
+
+  async tally(type) {
+    await this.init();
+    const col = type === "elim" ? "votes_elim" : "votes_fav";
+    try {
+      const snap = await this._api.getDocs(this._api.collection(this.db, col));
+      const counts = {};
+      snap.forEach(d => {
+        const s = d.data().slug;
+        if (s) counts[s] = (counts[s] || 0) + 1;
+      });
+      return counts;
+    } catch {
+      return {};
+    }
+  }
+};
+
+/* ---------------- localStorage demo backend ---------------- */
+const Local = {
+  getUsers() {
+    try { return JSON.parse(localStorage.getItem("bfffmap_users") || "[]"); } catch { return []; }
+  },
+  saveUsers(u) { localStorage.setItem("bfffmap_users", JSON.stringify(u)); },
+  getSession() {
+    try { return JSON.parse(localStorage.getItem("bfffmap_session") || "null"); } catch { return null; }
+  },
+  setSession(user) {
+    if (!user) localStorage.removeItem("bfffmap_session");
+    else localStorage.setItem("bfffmap_session", JSON.stringify({ id: user.id, username: user.username }));
+  },
+  currentUser() {
+    const s = this.getSession();
+    if (!s) return null;
+    const u = this.getUsers().find(x => x.id === s.id);
+    return u ? { ...u, uid: String(u.id) } : null;
+  },
+  register(email, username, displayName, password, pfp) {
+    username = (username || "").trim().toLowerCase();
+    displayName = (displayName || "").trim();
+    pfp = pfp || "2369";
+    if (!/^[a-z0-9_]{3,20}$/.test(username)) return { ok: false, error: "Username: 3–20 chars, a-z, 0-9, underscore." };
+    if (displayName.length < 1 || displayName.length > 30) return { ok: false, error: "Display name must be 1–30 characters." };
+    if ((password || "").length < 4) return { ok: false, error: "Password must be at least 4 characters." };
+    const users = this.getUsers();
+    if (users.some(u => u.username === username)) return { ok: false, error: "Username already taken." };
+    const id = users.length === 0 ? 1 : Math.max(...users.map(u => u.id)) + 1;
+    const user = {
+      id, uid: String(id), username, displayName, password, pfp,
+      email: (email || "").trim(),
+      verified: id === 1,
+      createdAt: Date.now()
+    };
+    users.push(user);
+    this.saveUsers(users);
+    this.setSession(user);
+    return { ok: true, user };
+  },
+  login(emailOrUser, password) {
+    const q = (emailOrUser || "").trim().toLowerCase();
+    const user = this.getUsers().find(u =>
+      (u.username === q || (u.email && u.email.toLowerCase() === q)) && u.password === password
+    );
+    if (!user) return { ok: false, error: "Invalid login or password." };
+    this.setSession(user);
+    return { ok: true, user: { ...user, uid: String(user.id) } };
+  },
+  logout() { this.setSession(null); },
+  updateProfile({ displayName, pfp }) {
+    const me = this.currentUser();
+    if (!me) return { ok: false, error: "Not logged in." };
+    const users = this.getUsers();
+    const u = users.find(x => x.id === me.id);
+    if (displayName != null) {
+      displayName = String(displayName).trim();
+      if (displayName.length < 1 || displayName.length > 30) return { ok: false, error: "Display name must be 1–30 characters." };
+      u.displayName = displayName;
+    }
+    if (pfp != null) {
+      if (!CHARACTERS.some(c => c.slug === pfp)) return { ok: false, error: "Invalid character pfp." };
+      u.pfp = pfp;
+    }
+    this.saveUsers(users);
+    this.setSession(u);
+    return { ok: true, user: { ...u, uid: String(u.id) } };
+  },
+  listUsers() { return this.getUsers().map(u => ({ ...u, uid: String(u.id) })); },
+  setVerified(targetId, verified) {
+    const me = this.currentUser();
+    if (!me || me.id !== 1) return { ok: false, error: "Only user #1 can verify." };
+    const users = this.getUsers();
+    const u = users.find(x => String(x.id) === String(targetId) || x.uid === targetId);
+    if (!u) return { ok: false, error: "User not found." };
+    if (u.id === 1) return { ok: false, error: "User #1 is always verified." };
+    u.verified = !!verified;
+    this.saveUsers(users);
+    return { ok: true };
+  },
+  getVotes() {
+    try { return JSON.parse(localStorage.getItem("bfffmap_votes") || '{"elim":{},"fav":{}}'); }
+    catch { return { elim: {}, fav: {} }; }
+  },
+  castVote(type, slug) {
+    const me = this.currentUser();
+    if (!me) return { ok: false, error: "Log in to vote." };
+    if (type === "elim" && !ELIMINATE_SLUGS.includes(slug)) return { ok: false, error: "Not up for elimination." };
+    const votes = this.getVotes();
+    votes[type][String(me.id)] = slug;
+    localStorage.setItem("bfffmap_votes", JSON.stringify(votes));
+    return { ok: true };
+  },
+  myVote(type) {
+    const me = this.currentUser();
+    if (!me) return null;
+    return this.getVotes()[type]?.[String(me.id)] || null;
+  },
+  tally(type) {
+    const votes = this.getVotes()[type] || {};
+    const counts = {};
+    Object.values(votes).forEach(slug => { counts[slug] = (counts[slug] || 0) + 1; });
+    return counts;
+  }
+};
+
+/* ---------------- public API ---------------- */
+const BFFFMAP = {
+  CHARACTERS,
+  ELIMINATE_SLUGS,
+  mode() { return useFirebase() ? "firebase" : "local"; },
+
+  async currentUser() {
+    return useFirebase() ? FB.currentUser() : Local.currentUser();
+  },
+  async register(email, username, displayName, password, pfp) {
+    return useFirebase()
+      ? FB.register(email, username, displayName, password, pfp)
+      : Local.register(email, username, displayName, password, pfp);
+  },
+  async login(email, password) {
+    return useFirebase() ? FB.login(email, password) : Local.login(email, password);
+  },
+  async logout() {
+    return useFirebase() ? FB.logout() : Local.logout();
+  },
+  async updateProfile(p) {
+    return useFirebase() ? FB.updateProfile(p) : Local.updateProfile(p);
+  },
+  async listUsers() {
+    return useFirebase() ? FB.listUsers() : Local.listUsers();
+  },
+  async setVerified(id, v) {
+    return useFirebase() ? FB.setVerified(id, v) : Local.setVerified(id, v);
+  },
+  async castVote(type, slug) {
+    return useFirebase() ? FB.castVote(type, slug) : Local.castVote(type, slug);
+  },
+  async myVote(type) {
+    return useFirebase() ? FB.myVote(type) : Local.myVote(type);
+  },
+  async tally(type) {
+    return useFirebase() ? FB.tally(type) : Local.tally(type);
+  },
+  isAdminUser(user) {
+    if (!user) return false;
+    if (useFirebase()) return FB.isAdmin(user.uid);
+    return user.id === 1;
+  },
+
+  async renderNav(rootPrefix) {
+    if (rootPrefix == null) rootPrefix = rootPrefixFromPath();
+    const el = document.getElementById("navAuth");
+    if (!el) return;
+    const user = await this.currentUser();
+    if (!user) {
+      el.innerHTML = `<a href="${rootPrefix}account.html">Account</a>`;
+      return;
+    }
+    const img = `${rootPrefix}assets/characters/${user.pfp || "2369"}.png`;
+    const badge = user.verified ? ' <span class="verified" title="Verified">✓</span>' : "";
+    el.innerHTML = `
+      <div class="nav-user">
+        <img src="${img}" alt="">
+        <a href="${rootPrefix}account.html"><span class="name">${escapeHtml(user.displayName)}</span>${badge}</a>
+      </div>`;
+  }
+};
+
+window.BFFFMAP = BFFFMAP;
