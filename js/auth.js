@@ -71,7 +71,7 @@ const FB = {
     this.ready = (async () => {
       const { initializeApp } = await import("https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js");
       const { getAuth, onAuthStateChanged, createUserWithEmailAndPassword,
-              signInWithEmailAndPassword, signOut, sendEmailVerification,
+              signInWithEmailAndPassword, signOut,
               GoogleAuthProvider, signInWithPopup, reload } =
         await import("https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js");
       const { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs,
@@ -83,7 +83,7 @@ const FB = {
       this.db = getFirestore(app);
       this._api = {
         createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut,
-        sendEmailVerification, GoogleAuthProvider, signInWithPopup, reload,
+        GoogleAuthProvider, signInWithPopup, reload,
         doc, getDoc, setDoc, updateDoc, collection, getDocs, query, where, serverTimestamp
       };
 
@@ -171,16 +171,6 @@ const FB = {
       }
 
       const uid = cred.user.uid;
-      // Send the verification email immediately after Firebase creates the auth user.
-      // Do not let a later Firestore profile-write problem prevent the email from being sent.
-      let verificationSent = false;
-      let verificationError = "";
-      try {
-        await this._api.sendEmailVerification(cred.user);
-        verificationSent = true;
-      } catch (e) {
-        verificationError = e.code || e.message || "unknown";
-      }
       try {
         await setDoc(doc(this.db, "users", uid), {
           username,
@@ -196,11 +186,9 @@ const FB = {
       }
 
       this._userCache = { uid, email, username, displayName, pfp, verified: false };
-      if (!verificationSent) {
-        return { ok: true, needsVerification: true, verificationSent: false,
-          error: "Your account was created, but Firebase could not send the verification email (" + verificationError + "). Use Resend verification email, then check spam/junk." };
-      }
-      return { ok: true, needsVerification: true, verificationSent: true };
+      const sent = await this.sendExternalVerification(cred.user);
+      return { ok: true, needsVerification: true, verificationSent: sent.ok,
+        error: sent.ok ? "" : ("Account created, but verification email could not be sent: " + sent.error) };
     } catch (e) {
       return { ok: false, error: "Register failed: " + (e.message || String(e)) };
     }
@@ -225,24 +213,27 @@ const FB = {
     await this._api.signOut(this.auth);
     this._userCache = null;
   },
+  async sendExternalVerification(user) {
+    try {
+      const token = await user.getIdToken(true);
+      const response = await fetch((cfg().verificationApiBase || "/api") + "/verification/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+        body: JSON.stringify({})
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) return { ok: false, error: data.error || ("Email service returned HTTP " + response.status + ".") };
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: e.message || "Could not reach the verification service." };
+    }
+  },
   async resendVerification() {
     await this.init();
     const user = this.auth.currentUser;
     if (!user) return { ok: false, error: "Log in with your email and password first." };
     if (user.emailVerified) return { ok: true, error: "Your email is already verified." };
-    try {
-      await this._api.sendEmailVerification(user);
-      return { ok: true };
-    } catch (e) {
-      const messages = {
-        "auth/too-many-requests": "Firebase temporarily blocked repeated email requests. Wait a while, then try again.",
-        "auth/quota-exceeded": "Firebase email quota has been reached. Check the project's Authentication email limits or use a configured email service.",
-        "auth/network-request-failed": "Network request failed. Check your connection, browser extensions, and content blockers.",
-        "auth/unauthorized-continue-uri": "The verification link's domain is not authorized in Firebase Authentication settings.",
-        "auth/invalid-continue-uri": "Firebase rejected the verification link URL."
-      };
-      return { ok: false, error: messages[e.code] || ("Firebase could not send the email (" + (e.code || e.message || "unknown error") + "). Check Authentication → Templates and project email limits.") };
-    }
+    return this.sendExternalVerification(user);
   },
   async googleLogin() {
     await this.init();
