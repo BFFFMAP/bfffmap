@@ -13,6 +13,13 @@ module.exports = async function handler(req, res) {
     const idToken = bearer.startsWith("Bearer ") ? bearer.slice(7) : "";
     if (!idToken) return res.status(401).json({ error: "Please log in again." });
 
+    const appUrl = (process.env.APP_URL || "").replace(/\/$/, "");
+    const from = process.env.RESEND_FROM;
+    const apiKey = process.env.RESEND_API_KEY;
+    if (!appUrl || !from || !apiKey) {
+      return res.status(503).json({ error: "The external email service is not configured yet." });
+    }
+
     const { auth, db, FieldValue } = adminServices();
     const decoded = await auth.verifyIdToken(idToken);
     const user = await auth.getUser(decoded.uid);
@@ -46,10 +53,6 @@ module.exports = async function handler(req, res) {
       lastSentAt: now
     });
 
-    const appUrl = (process.env.APP_URL || "").replace(/\/$/, "");
-    const from = process.env.RESEND_FROM;
-    const apiKey = process.env.RESEND_API_KEY;
-    if (!appUrl || !from || !apiKey) throw new Error("Email service is not configured. Set APP_URL, RESEND_FROM, and RESEND_API_KEY.");
     const link = appUrl + "/api/verification/confirm?token=" + encodeURIComponent(token);
     const resend = new Resend(apiKey);
     const { error } = await resend.emails.send({
