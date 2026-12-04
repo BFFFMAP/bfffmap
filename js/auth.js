@@ -118,9 +118,13 @@ const FB = {
 
   async currentUser() {
     await this.init();
+    const authUser = this.auth?.currentUser;
+    if (authUser) {
+      try { await this._api.reload(authUser); } catch (_) {}
+      if (!authUser.emailVerified) return null;
+    }
     const u = this._userCache;
     if (!u) return null;
-    if (this.auth?.currentUser && !this.auth.currentUser.emailVerified) return null;
     return {
       ...u,
       id: u.uid,
