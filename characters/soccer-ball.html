@@ -1,25 +1,61 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <title>Soccer Ball</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Soccer Ball – BFFFMAP</title>
+  <link rel="stylesheet" href="../css/style.css">
 </head>
 <body>
+  <header>
+    <div class="header-inner">
+      <a href="../index.html" class="logo">BFFFMAP</a>
+            <nav>
+        <a href="../index.html">Home</a>
+        <a href="../characters.html">Characters</a>
+        <a href="../teams.html">Teams</a>
+        <a href="../episodes.html">Episodes</a>
+        <a href="../vote.html">Vote</a>
+        <span id="navAuth"></span>
+      </nav>
+    </div>
+  </header>
 
-<h1>Soccer Ball</h1>
+  <div class="container">
+    <div class="char-header">
+      <div class="char-avatar"><img src="../assets/characters/soccer-ball.png" alt="Soccer Ball"></div>
+      <div class="char-info">
+        <h1>Soccer Ball</h1>
+        <div class="char-meta">
+          <span class="badge competing">Competing</span>
+          <span class="badge leader">Team Leader</span>
+          <span class="badge">The Games and Watches</span>
+        </div>
+      </div>
+    </div>
 
-<h2>Team</h2>
-<p>The Games and Watches</p>
+    <div class="section">
+      <h2>Personality</h2>
+      <p>
+        Soccer Ball is a male contestant and the team leader of The Games and Watches. He is cocky, competitive, and often mocks other contestants. While he can be a jerk to most people, he is noticeably more relaxed and friendly around his close friends. He takes his role as leader seriously and is quick to give orders during challenges.
+      </p>
+    </div>
 
-<h2>Description</h2>
-<p>
-Soccer Ball is a male contestant who is currently competing in BFFFMAP. He is the team leader of The Games and Watches. He is somewhat of a jerk to just about everyone, but he is pretty chill with his close friends!
-</p>
+    <div class="section">
+      <h2>Relationships</h2>
+      <ul>
+        <li><strong>Pointy, Ice Cream, Mr. Game and Watch, and Shades:</strong> His closest friends on the team.</li>
+        <li><strong>Most other contestants:</strong> Tends to look down on or mock them.</li>
+      </ul>
+    </div>
 
-<h2>Status</h2>
-<p>Competing</p>
-
-<a href="../characters.html">Back</a>
-
+    <p style="margin-top:24px;">
+      <a href="../teams/games-and-watches.html" class="back-link">← Team</a> &nbsp;·&nbsp; <a href="../characters.html" class="back-link">Characters</a>
+    </p>
+  </div>
+  <footer>BFFFMAP</footer>
+  <script src="../js/config.js"></script>
+  <script src="../js/auth.js"></script>
+  <script>BFFFMAP.renderNav("../");</script>
 </body>
 </html>
