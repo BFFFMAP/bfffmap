@@ -15,7 +15,7 @@ In Authentication → Settings → Authorized domains, add every domain used to 
 
 ## 3. Configure verification emails
 
-In Authentication → Templates, review the **Email address verification** template. Set the sender name and message to match BFFFMAP. Firebase sends the verification message when an email/password account is created; the site blocks access until Firebase reports that address as verified.
+In Authentication → Templates, review the **Email address verification** template. Set the sender name and message to match BFFFMAP. The website sends verification messages through Resend. Firebase Auth still stores the verified-email flag, which the private API updates after a valid one-time verification link is opened.
 
 ## 4. Publish Firestore rules
 
