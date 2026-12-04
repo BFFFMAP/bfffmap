@@ -41,7 +41,7 @@
         <label>Profile picture (character only)</label>
         <div class="pfp-picker" id="regPfp"></div>
         <p style="margin-top:14px;"><button class="btn" id="regBtn">Create account</button></p>
-        <p class="form-error" id="regErr"></p>
+        <p class="form-error" id="regErr"></p><p class="form-success">You must verify your email before using your account.</p>
       </div>
 
       <div class="form-box" id="loginBox">
@@ -50,8 +50,8 @@
         <input id="logEmail" type="email" autocomplete="email">
         <label for="logPass">Password</label>
         <input id="logPass" type="password" autocomplete="current-password">
-        <p style="margin-top:14px;"><button class="btn" id="logBtn">Log in</button></p>
-        <p class="form-error" id="logErr"></p>
+        <p style="margin-top:14px;"><button class="btn" id="logBtn">Log in</button> <button class="btn btn-outline" id="googleBtn" type="button">Sign in with Google</button></p>
+        <p class="form-error" id="logErr"></p><p class="form-success" id="verifyNotice" style="display:none;">Check your inbox for a verification link. <button class="btn btn-outline" id="resendVerify" type="button">Resend verification email</button></p>
       </div>
     </div>
 
@@ -218,8 +218,8 @@
           document.getElementById("regPass").value,
           selectedRegPfp
         );
-        err.textContent = r.ok ? "" : (r.error || "Unknown error");
-        if (r.ok) refresh().then(() => window.BFFFMAPProfiles?.setupAccount());
+        err.textContent = r.ok ? (r.needsVerification ? "Account created! Verify your email using the link we sent before logging in." : "") : (r.error || "Unknown error");
+        if (r.ok && !r.needsVerification) refresh().then(() => window.BFFFMAPProfiles?.setupAccount());
       } catch (e) {
         err.textContent = "Unexpected error: " + (e.message || e);
       }
@@ -232,9 +232,24 @@
         document.getElementById("logPass").value
       );
       document.getElementById("logErr").textContent = r.ok ? "" : r.error;
+      document.getElementById("verifyNotice").style.display = r.needsVerification ? "" : "none";
       if (r.ok) refresh().then(() => window.BFFFMAPProfiles?.setupAccount());
     };
 
+    document.getElementById("resendVerify").onclick = async () => {
+      const r = await BFFFMAP.resendVerification();
+      document.getElementById("logErr").textContent = r.ok ? "Verification email sent. Check your inbox." : (r.error || "Could not send email.");
+    };
+    document.getElementById("googleBtn").onclick = async () => {
+      let r = await BFFFMAP.googleLogin();
+      if (r.needsUsername) {
+        const username = prompt("Choose a username (3–20 letters, numbers, or underscores):");
+        if (!username) return;
+        r = await BFFFMAP.completeGoogleProfile(username, "2369");
+      }
+      if (!r.ok) { document.getElementById("logErr").textContent = r.error || "Google sign-in failed."; return; }
+      refresh().then(() => window.BFFFMAPProfiles?.setupAccount());
+    };
     document.getElementById("saveProf").onclick = async () => {
       const r = await BFFFMAP.updateProfile({
         displayName: document.getElementById("profDisplay").value,
