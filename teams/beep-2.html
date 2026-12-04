@@ -1,23 +1,51 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>B.E.E.P. 2.0</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>B.E.E.P. 2.0 – BFFFMAP</title>
+  <link rel="stylesheet" href="../css/style.css">
 </head>
 <body>
+  <header>
+    <div class="header-inner">
+      <a href="../index.html" class="logo">BFFFMAP</a>
+      <nav>
+        <a href="../index.html">Home</a>
+        <a href="../characters.html">Characters</a>
+        <a href="../teams.html">Teams</a>
+        <a href="../episodes.html">Episodes</a>
+        <a href="../vote.html">Vote</a>
+        <span id="navAuth"></span>
+      </nav>
+    </div>
+  </header>
 
-<h1>B.E.E.P. 2.0</h1>
+  <div class="container">
+    <div class="team-header">
+      <h1>B.E.E.P. 2.0</h1>
+      <p class="leader-line">Leader: Roboty 2.0</p>
+    </div>
 
-<ul>
-    <li><a href="../characters/firey-sr.html">Firey Sr.</a></li>
-    <li><a href="../characters/roboty-2.html">Roboty 2.0</a></li>
-    <li><a href="../characters/cupcake.html">Cupcake</a></li>
-    <li><a href="../characters/skull.html">Skull</a></li>
-    <li><a href="../characters/sparkle.html">Sparkle</a></li>
-    <li><a href="../characters/davidora.html">Davidora</a></li>
-    <li><a href="../characters/evil-balloony.html">Evil Balloony</a></li>
-</ul>
+    <div class="icon-grid">
+      <a href="../characters/roboty-2.html" class="icon-card" title="Roboty 2.0"><img src="../assets/characters/roboty-2.png" alt="Roboty 2.0"></a>
+      <a href="../characters/firey-sr.html" class="icon-card" title="Firey Sr."><img src="../assets/characters/firey-sr.png" alt="Firey Sr."></a>
+      <a href="../characters/cupcake.html" class="icon-card" title="Cupcake"><img src="../assets/characters/cupcake.png" alt="Cupcake"></a>
+      <a href="../characters/skull.html" class="icon-card" title="Skull"><img src="../assets/characters/skull.png" alt="Skull"></a>
+      <a href="../characters/sparkle.html" class="icon-card" title="Sparkle"><img src="../assets/characters/sparkle.png" alt="Sparkle"></a>
+      <a href="../characters/davidora.html" class="icon-card" title="Davidora"><img src="../assets/characters/davidora.png" alt="Davidora"></a>
+      <a href="../characters/evil-balloony.html" class="icon-card" title="Evil Balloony"><img src="../assets/characters/evil-balloony.png" alt="Evil Balloony"></a>
+    </div>
 
-<a href="../characters.html">Back</a>
-
+    <p style="margin-top:28px;">
+      <a href="../teams.html" class="back-link">← Teams</a>
+      &nbsp;·&nbsp;
+      <a href="../characters.html" class="back-link">Characters</a>
+    </p>
+  </div>
+  <footer>BFFFMAP</footer>
+  <script src="../js/config.js"></script>
+  <script src="../js/auth.js"></script>
+  <script>BFFFMAP.renderNav("../");</script>
 </body>
 </html>

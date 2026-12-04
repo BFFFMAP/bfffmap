@@ -1,23 +1,51 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>The Lords of Variety</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Lords of Variety – BFFFMAP</title>
+  <link rel="stylesheet" href="../css/style.css">
 </head>
 <body>
+  <header>
+    <div class="header-inner">
+      <a href="../index.html" class="logo">BFFFMAP</a>
+      <nav>
+        <a href="../index.html">Home</a>
+        <a href="../characters.html">Characters</a>
+        <a href="../teams.html">Teams</a>
+        <a href="../episodes.html">Episodes</a>
+        <a href="../vote.html">Vote</a>
+        <span id="navAuth"></span>
+      </nav>
+    </div>
+  </header>
 
-<h1>The Lords of Variety</h1>
+  <div class="container">
+    <div class="team-header">
+      <h1>The Lords of Variety</h1>
+      <p class="leader-line">Leader: Verity</p>
+    </div>
 
-<ul>
-    <li><a href="../characters/toe.html">Toe</a></li>
-    <li><a href="../characters/tic.html">Tic</a></li>
-    <li><a href="../characters/tac.html">Tac</a></li>
-    <li><a href="../characters/stupid.html">Stupid</a></li>
-    <li><a href="../characters/im-with-stupid.html">I'm With Stupid</a></li>
-    <li><a href="../characters/verity.html">Verity</a></li>
-    <li><a href="../characters/rupee.html">₹</a></li>
-</ul>
+    <div class="icon-grid">
+      <a href="../characters/verity.html" class="icon-card" title="Verity"><img src="../assets/characters/verity.png" alt="Verity"></a>
+      <a href="../characters/toe.html" class="icon-card" title="Toe"><img src="../assets/characters/toe.png" alt="Toe"></a>
+      <a href="../characters/tic.html" class="icon-card" title="Tic"><img src="../assets/characters/tic.png" alt="Tic"></a>
+      <a href="../characters/tac.html" class="icon-card" title="Tac"><img src="../assets/characters/tac.png" alt="Tac"></a>
+      <a href="../characters/stupid.html" class="icon-card" title="Stupid"><img src="../assets/characters/stupid.png" alt="Stupid"></a>
+      <a href="../characters/im-with-stupid.html" class="icon-card" title="I'm With Stupid"><img src="../assets/characters/im-with-stupid.png" alt="I'm With Stupid"></a>
+      <a href="../characters/rupee.html" class="icon-card" title="₹"><img src="../assets/characters/rupee.png" alt="₹"></a>
+    </div>
 
-<a href="../characters.html">Back</a>
-
+    <p style="margin-top:28px;">
+      <a href="../teams.html" class="back-link">← Teams</a>
+      &nbsp;·&nbsp;
+      <a href="../characters.html" class="back-link">Characters</a>
+    </p>
+  </div>
+  <footer>BFFFMAP</footer>
+  <script src="../js/config.js"></script>
+  <script src="../js/auth.js"></script>
+  <script>BFFFMAP.renderNav("../");</script>
 </body>
 </html>

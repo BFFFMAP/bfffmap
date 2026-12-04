@@ -1,23 +1,52 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>The Games and Watches</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Games and Watches – BFFFMAP</title>
+  <link rel="stylesheet" href="../css/style.css">
 </head>
 <body>
+  <header>
+    <div class="header-inner">
+      <a href="../index.html" class="logo">BFFFMAP</a>
+      <nav>
+        <a href="../index.html">Home</a>
+        <a href="../characters.html">Characters</a>
+        <a href="../teams.html">Teams</a>
+        <a href="../episodes.html">Episodes</a>
+        <a href="../vote.html">Vote</a>
+        <span id="navAuth"></span>
+      </nav>
+    </div>
+  </header>
 
-<h1>The Games and Watches</h1>
+  <div class="container">
+    <div class="team-header">
+      <h1>The Games and Watches</h1>
+      <p class="leader-line">Leader: Soccer Ball</p>
+    </div>
 
-<ul>
-    <li><a href="../characters/soccer-ball.html">Soccer Ball</a></li>
-    <li><a href="../characters/pointy.html">Pointy</a></li>
-    <li><a href="../characters/ice-cream.html">Ice Cream</a></li>
-    <li><a href="../characters/mr-game-and-watch.html">Mr. Game and Watch</a></li>
-    <li><a href="../characters/burger.html">Burger</a></li>
-    <li><a href="../characters/glasses.html">Glasses</a></li>
-    <li><a href="../characters/bacon.html">Bacon</a></li>
-</ul>
+    <div class="icon-grid">
+      <a href="../characters/soccer-ball.html" class="icon-card" title="Soccer Ball"><img src="../assets/characters/soccer-ball.png" alt="Soccer Ball"></a>
+      <a href="../characters/pointy.html" class="icon-card" title="Pointy"><img src="../assets/characters/pointy.png" alt="Pointy"></a>
+      <a href="../characters/ice-cream.html" class="icon-card" title="Ice Cream"><img src="../assets/characters/ice-cream.png" alt="Ice Cream"></a>
+      <a href="../characters/mr-game-and-watch.html" class="icon-card" title="Mr. Game and Watch"><img src="../assets/characters/mr-game-and-watch.png" alt="Mr. Game and Watch"></a>
+      <a href="../characters/burger.html" class="icon-card" title="Burger"><img src="../assets/characters/burger.png" alt="Burger"></a>
+      <a href="../characters/glasses.html" class="icon-card" title="Glasses"><img src="../assets/characters/glasses.png" alt="Glasses"></a>
+      <a href="../characters/bacon.html" class="icon-card" title="Bacon"><img src="../assets/characters/bacon.png" alt="Bacon"></a>
+      <a href="../characters/shades.html" class="icon-card" title="Shades"><img src="../assets/characters/shades.png" alt="Shades"></a>
+    </div>
 
-<a href="../characters.html">Back</a>
-
+    <p style="margin-top:28px;">
+      <a href="../teams.html" class="back-link">← Teams</a>
+      &nbsp;·&nbsp;
+      <a href="../characters.html" class="back-link">Characters</a>
+    </p>
+  </div>
+  <footer>BFFFMAP</footer>
+  <script src="../js/config.js"></script>
+  <script src="../js/auth.js"></script>
+  <script>BFFFMAP.renderNav("../");</script>
 </body>
 </html>

@@ -1,23 +1,51 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Triple-A</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Triple-A – BFFFMAP</title>
+  <link rel="stylesheet" href="../css/style.css">
 </head>
 <body>
+  <header>
+    <div class="header-inner">
+      <a href="../index.html" class="logo">BFFFMAP</a>
+      <nav>
+        <a href="../index.html">Home</a>
+        <a href="../characters.html">Characters</a>
+        <a href="../teams.html">Teams</a>
+        <a href="../episodes.html">Episodes</a>
+        <a href="../vote.html">Vote</a>
+        <span id="navAuth"></span>
+      </nav>
+    </div>
+  </header>
 
-<h1>Triple-A</h1>
+  <div class="container">
+    <div class="team-header">
+      <h1>Triple-A</h1>
+      <p class="leader-line">Leader: Macaroni and Cheese Cup</p>
+    </div>
 
-<ul>
-    <li><a href="../characters/animated.html">Animated</a></li>
-    <li><a href="../characters/axe.html">Axe</a></li>
-    <li><a href="../characters/amethyst.html">Amethyst</a></li>
-    <li><a href="../characters/macaroni-and-cheese-cup.html">Macaroni and Cheese Cup</a></li>
-    <li><a href="../characters/mask.html">Mask</a></li>
-    <li><a href="../characters/seventeen-ball.html">17-Ball</a></li>
-    <li><a href="../characters/calm-and-peaceful-leafy.html">Calm and Peaceful Leafy</a></li>
-</ul>
+    <div class="icon-grid">
+      <a href="../characters/macaroni-and-cheese-cup.html" class="icon-card" title="Macaroni and Cheese Cup"><img src="../assets/characters/macaroni-and-cheese-cup.png" alt="Macaroni and Cheese Cup"></a>
+      <a href="../characters/animated.html" class="icon-card" title="Animated"><img src="../assets/characters/animated.png" alt="Animated"></a>
+      <a href="../characters/axe.html" class="icon-card" title="Axe"><img src="../assets/characters/axe.png" alt="Axe"></a>
+      <a href="../characters/amethyst.html" class="icon-card" title="Amethyst"><img src="../assets/characters/amethyst.png" alt="Amethyst"></a>
+      <a href="../characters/mask.html" class="icon-card" title="Mask"><img src="../assets/characters/mask.png" alt="Mask"></a>
+      <a href="../characters/seventeen-ball.html" class="icon-card" title="17-Ball"><img src="../assets/characters/seventeen-ball.png" alt="17-Ball"></a>
+      <a href="../characters/calm-and-peaceful-leafy.html" class="icon-card" title="Calm and Peaceful Leafy"><img src="../assets/characters/calm-and-peaceful-leafy.png" alt="Calm and Peaceful Leafy"></a>
+    </div>
 
-<a href="../characters.html">Back</a>
-
+    <p style="margin-top:28px;">
+      <a href="../teams.html" class="back-link">← Teams</a>
+      &nbsp;·&nbsp;
+      <a href="../characters.html" class="back-link">Characters</a>
+    </p>
+  </div>
+  <footer>BFFFMAP</footer>
+  <script src="../js/config.js"></script>
+  <script src="../js/auth.js"></script>
+  <script>BFFFMAP.renderNav("../");</script>
 </body>
 </html>
