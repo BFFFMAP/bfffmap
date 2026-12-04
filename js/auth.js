@@ -86,6 +86,8 @@ const FB = {
       };
 
       await new Promise(resolve => {
+        let done = false;
+        const finish = () => { if (!done) { done = true; resolve(); } };
         onAuthStateChanged(this.auth, async (fbUser) => {
           if (!fbUser) this._userCache = null;
           else {
@@ -98,8 +100,9 @@ const FB = {
               this._userCache = { uid: fbUser.uid, email: fbUser.email, username: "?", displayName: "User", pfp: "2369", verified: false };
             }
           }
-          resolve();
+          finish();
         });
+        setTimeout(finish, 4000);
       });
     })();
     return this.ready;
