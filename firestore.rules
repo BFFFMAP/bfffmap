@@ -1,24 +1,15 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // IMPORTANT: replace ADMIN_UID_HERE with your Firebase Auth UID after first signup
     function isAdmin() {
       return request.auth != null
-        && request.auth.uid == 'ADMIN_UID_HERE';
+        && request.auth.uid == 'wvCOOAApW6eaMjCJ16d0Ud2RJt33';
     }
-
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    function isOwner(uid) {
-      return isSignedIn() && request.auth.uid == uid;
-    }
-
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(uid) { return isSignedIn() && request.auth.uid == uid; }
     function userDoc(uid) {
       return get(/databases/$(database)/documents/users/$(uid)).data;
     }
-
     function isVerified() {
       return isAdmin()
         || (isSignedIn()
@@ -26,42 +17,32 @@ service cloud.firestore {
             && userDoc(request.auth.uid).verified == true);
     }
 
-    // Profile
     match /users/{uid} {
-      // Anyone signed in can read profiles (needed for verify list / display)
       allow read: if isSignedIn();
-
-      // Create only your own doc; verified must start false (admin flips it)
       allow create: if isOwner(uid)
         && request.resource.data.username is string
         && request.resource.data.displayName is string
         && request.resource.data.pfp is string
         && request.resource.data.verified == false
         && request.resource.data.keys().hasOnly([
-          'username', 'displayName', 'pfp', 'verified', 'email', 'createdAt'
+          'username', 'displayName', 'pfp', 'verified', 'email', 'createdAt',
+          'bio', 'favoriteCharacter'
         ]);
-
-      // Owner can edit displayName + pfp only
       allow update: if isOwner(uid)
         && request.resource.data.username == resource.data.username
         && request.resource.data.verified == resource.data.verified
         && request.resource.data.email == resource.data.email
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['displayName', 'pfp']);
-
-      // Admin can change verified (and nothing else required)
+            .hasOnly(['displayName', 'pfp', 'bio', 'favoriteCharacter']);
       allow update: if isAdmin()
         && request.resource.data.username == resource.data.username
         && request.resource.data.email == resource.data.email
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['verified']);
-
+            .hasOnly(['verified', 'customRole', 'customRoleColor']);
       allow delete: if false;
     }
-
-    // Username reservation (unique usernames)
     match /usernames/{username} {
       allow read: if isSignedIn();
       allow create: if isSignedIn()
@@ -69,8 +50,6 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['uid']);
       allow update, delete: if false;
     }
-
-    // One vote doc per user per category — only you write yours
     match /votes_elim/{uid} {
       allow read: if isVerified();
       allow create, update: if isOwner(uid)
@@ -78,13 +57,20 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['slug', 'updatedAt']);
       allow delete: if isOwner(uid);
     }
-
     match /votes_fav/{uid} {
       allow read: if isVerified();
       allow create, update: if isOwner(uid)
         && request.resource.data.slug is string
         && request.resource.data.keys().hasOnly(['slug', 'updatedAt']);
       allow delete: if isOwner(uid);
+    }
+    match /site/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /charContent/{slug} {
+      allow read: if true;
+      allow write: if isAdmin();
     }
   }
 }
