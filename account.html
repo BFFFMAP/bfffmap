@@ -62,6 +62,8 @@
         <div style="text-align:center; margin-bottom:16px;">
           <img id="profImg" src="" alt="" style="width:96px;height:96px;border-radius:16px;object-fit:cover;border:2px solid var(--border);">
         </div>
+        <label for="profUser">Username</label>
+        <input id="profUser" type="text" placeholder="username">
         <label for="profDisplay">Display name</label>
         <input id="profDisplay" type="text">
         <label>Profile picture</label>
@@ -134,6 +136,8 @@
       document.getElementById("profilePanel").style.display = "";
       selectedProfPfp = user.pfp || "2369";
       document.getElementById("profDisplay").value = user.displayName || "";
+      const pu = document.getElementById("profUser");
+      if (pu) { pu.value = user.username && user.username !== "?" ? user.username : ""; pu.disabled = !!(user.username && user.username !== "?"); }
       document.getElementById("profImg").src = "assets/characters/" + selectedProfPfp + ".png";
 
       const admin = BFFFMAP.isAdminUser(user);
@@ -205,10 +209,13 @@
       refresh().then(() => window.BFFFMAPProfiles?.setupAccount());
     };
     document.getElementById("saveProf").onclick = async () => {
-      const r = await BFFFMAP.updateProfile({
+      const patch = {
         displayName: document.getElementById("profDisplay").value,
         pfp: selectedProfPfp
-      });
+      };
+      const pu = document.getElementById("profUser");
+      if (pu && !pu.disabled && pu.value.trim()) patch.username = pu.value.trim().toLowerCase();
+      const r = await BFFFMAP.updateProfile(patch);
       document.getElementById("profErr").textContent = r.ok ? "" : r.error;
       document.getElementById("profOk").textContent = r.ok ? "Saved." : "";
       if (r.ok) refresh().then(() => window.BFFFMAPProfiles?.setupAccount());
