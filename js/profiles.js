@@ -12,7 +12,7 @@
     const dbMod = await import("https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js");
     const app = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(cfg.firebase);
     const auth = authMod.getAuth(app);
-    if (!auth.currentUser || !auth.currentUser.emailVerified) return null;
+    if (!auth.currentUser) return null;
     const snap = await dbMod.getDoc(dbMod.doc(dbMod.getFirestore(app), "users", uid));
     return snap.exists() ? { uid: snap.id, ...snap.data() } : null;
   }
@@ -95,7 +95,7 @@
             const dbMod = await import("https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js");
             const app = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(cfg.firebase);
             const user = authMod.getAuth(app).currentUser;
-            if (!user || !user.emailVerified) throw new Error("Verify your email and sign in first.");
+            if (!user) throw new Error("Sign in first.");
             if (bio.value.length > 240) throw new Error("Bio must be 240 characters or fewer.");
             await dbMod.updateDoc(dbMod.doc(dbMod.getFirestore(app),"users",user.uid),{bio:bio.value.trim(),favoriteCharacter:favorite.value});
             msg.textContent = "Profile details saved.";
