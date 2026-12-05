@@ -2,26 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Email verification – BFFFMAP</title>
-  <link rel="stylesheet" href="css/style.css">
+  <meta http-equiv="refresh" content="0; url=account.html">
+  <title>Verify – BFFFMAP</title>
+  <script>location.replace("account.html");</script>
 </head>
 <body>
-  <header><div class="header-inner"><a href="index.html" class="logo">BFFFMAP</a></div></header>
-  <main class="container">
-    <div class="form-box" style="max-width:560px;margin:60px auto;text-align:center">
-      <h1 id="heading">Checking verification…</h1>
-      <p id="message">Please wait.</p>
-      <p><a class="btn" href="account.html">Go to your account</a></p>
-    </div>
-  </main>
-  <script>
-    const params = new URLSearchParams(location.search);
-    const success = params.get("status") === "success";
-    document.getElementById("heading").textContent = success ? "Email verified!" : "Verification link problem";
-    document.getElementById("message").textContent = success
-      ? "Your email address is verified. Return to BFFFMAP and log in again to refresh your account."
-      : (params.get("message") || "This verification link is invalid or has expired. Request another one from the account page.");
-  </script>
+  <p>Email verification is handled by Firebase. <a href="account.html">Continue to account</a>.</p>
 </body>
 </html>
