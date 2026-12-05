@@ -41,7 +41,7 @@
         <label>Profile picture (character only)</label>
         <div class="pfp-picker" id="regPfp"></div>
         <p style="margin-top:14px;"><button class="btn" id="regBtn">Create account</button></p>
-        <p class="form-error" id="regErr"></p><p class="form-success">You must verify your email before using your account. Firebase will email you a verification link.</p><p><button class="btn btn-outline" id="resendRegVerify" type="button">Resend verification email</button></p>
+        <p class="form-error" id="regErr"></p>
       </div>
 
       <div class="form-box" id="loginBox">
@@ -51,7 +51,7 @@
         <label for="logPass">Password</label>
         <input id="logPass" type="password" autocomplete="current-password">
         <p style="margin-top:14px;"><button class="btn" id="logBtn">Log in</button> <button class="btn btn-outline" id="googleBtn" type="button">Sign in with Google</button></p>
-        <p class="form-error" id="logErr"></p><p class="form-success" id="verifyNotice" style="display:none;">Your email is not verified yet. <button class="btn btn-outline" id="resendVerify" type="button">Resend verification email</button></p>
+        <p class="form-error" id="logErr"></p>
       </div>
     </div>
 
@@ -174,19 +174,14 @@
           document.getElementById("regPass").value,
           selectedRegPfp
         );
-        err.textContent = r.ok ? (r.needsVerification ? (r.verificationSent ? "Account created! Check your email for a verification link (and spam folder)." : (r.error || "Account created, but the verification email was not sent. Use the resend button below.")) : "") : (r.error || "Unknown error");
-        if (r.ok && !r.needsVerification) refresh().then(() => window.BFFFMAPProfiles?.setupAccount());
+        err.textContent = r.ok ? "" : (r.error || "Unknown error");
+        if (r.ok) refresh().then(() => window.BFFFMAPProfiles?.setupAccount());
       } catch (e) {
         err.textContent = "Unexpected error: " + (e.message || e);
       }
     };
 
-    document.getElementById("resendRegVerify").onclick = async () => {
-      const err = document.getElementById("regErr");
-      err.textContent = "Sending verification email…";
-      const r = await BFFFMAP.resendVerification();
-      err.textContent = r.ok ? "Verification email sent. Check your inbox and spam folder." : (r.error || "Could not send email.");
-    };
+    
 
     document.getElementById("logBtn").onclick = async () => {
       document.getElementById("logErr").textContent = "…";
@@ -194,15 +189,11 @@
         document.getElementById("logEmail").value,
         document.getElementById("logPass").value
       );
-      document.getElementById("logErr").textContent = r.ok ? "" : r.error;
-      document.getElementById("verifyNotice").style.display = r.needsVerification ? "" : "none";
+      document.getElementById("logErr").textContent = r.ok ? "" : (r.error || "Login failed");
       if (r.ok) refresh().then(() => window.BFFFMAPProfiles?.setupAccount());
     };
 
-    document.getElementById("resendVerify").onclick = async () => {
-      const r = await BFFFMAP.resendVerification();
-      document.getElementById("logErr").textContent = r.ok ? "Verification email sent. Check your inbox and spam folder." : (r.error || "Could not send email.");
-    };
+    
     document.getElementById("googleBtn").onclick = async () => {
       let r = await BFFFMAP.googleLogin();
       if (r.needsUsername) {
