@@ -72,7 +72,7 @@ const FB = {
       const { initializeApp } = await import("https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js");
       const { getAuth, onAuthStateChanged, createUserWithEmailAndPassword,
               signInWithEmailAndPassword, signOut,
-              GoogleAuthProvider, signInWithPopup, reload } =
+              GoogleAuthProvider, signInWithPopup, reload, sendEmailVerification } =
         await import("https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js");
       const { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs,
               query, where, serverTimestamp } =
@@ -83,7 +83,7 @@ const FB = {
       this.db = getFirestore(app);
       this._api = {
         createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut,
-        GoogleAuthProvider, signInWithPopup, reload,
+        GoogleAuthProvider, signInWithPopup, reload, sendEmailVerification,
         doc, getDoc, setDoc, updateDoc, collection, getDocs, query, where, serverTimestamp
       };
 
@@ -96,8 +96,8 @@ const FB = {
             try {
               const snap = await getDoc(doc(this.db, "users", fbUser.uid));
               this._userCache = snap.exists()
-                ? { uid: fbUser.uid, email: fbUser.email, ...snap.data() }
-                : { uid: fbUser.uid, email: fbUser.email, username: "?", displayName: "User", pfp: "2369", verified: false };
+                ? { uid: fbUser.uid, email: fbUser.email, emailVerified: !!fbUser.emailVerified, ...snap.data() }
+                : { uid: fbUser.uid, email: fbUser.email, emailVerified: !!fbUser.emailVerified, username: "?", displayName: "User", pfp: "2369", verified: false };
             } catch {
               this._userCache = { uid: fbUser.uid, email: fbUser.email, username: "?", displayName: "User", pfp: "2369", verified: false };
             }
@@ -186,7 +186,7 @@ const FB = {
       }
 
       this._userCache = { uid, email, username, displayName, pfp, verified: false };
-      const sent = await this.sendExternalVerification(cred.user);
+      const sent = await this.sendFirebaseVerification(cred.user);
       return { ok: true, needsVerification: true, verificationSent: sent.ok,
         error: sent.ok ? "" : ("Account created, but verification email could not be sent: " + sent.error) };
     } catch (e) {
@@ -199,7 +199,7 @@ const FB = {
     try {
       const cred = await this._api.signInWithEmailAndPassword(this.auth, (email || "").trim(), password || "");
       await this._api.reload(cred.user);
-      if (!cred.user.emailVerified) return { ok: false, needsVerification: true, error: "Please verify your email before signing in. Check your inbox or resend the verification email." };
+      if (!cred.user.emailVerified) return { ok: false, needsVerification: true, error: "Please verify your email before signing in. Check your inbox (and spam), then use Resend if needed." };
       await new Promise(r => setTimeout(r, 250));
       this._userCache = { ...(this._userCache || {}), uid: cred.user.uid, email: cred.user.email, emailVerified: true };
       return { ok: true, user: await this.currentUser() };
@@ -213,27 +213,30 @@ const FB = {
     await this._api.signOut(this.auth);
     this._userCache = null;
   },
-  async sendExternalVerification(user) {
+  async sendFirebaseVerification(user) {
     try {
-      const token = await user.getIdToken(true);
-      const response = await fetch((cfg().verificationApiBase || "/api") + "/verification/send", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
-        body: JSON.stringify({})
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) return { ok: false, error: data.error || ("Email service returned HTTP " + response.status + ".") };
+      const actionCodeSettings = {
+        url: "https://bfffmap.github.io/bfffmap/account.html",
+        handleCodeInApp: false
+      };
+      await this._api.sendEmailVerification(user, actionCodeSettings);
       return { ok: true };
     } catch (e) {
-      return { ok: false, error: e.message || "Could not reach the verification service." };
+      const map = {
+        "auth/too-many-requests": "Too many emails sent. Wait a bit and try again.",
+        "auth/network-request-failed": "Network error — check connection / ad blockers."
+      };
+      return { ok: false, error: map[e.code] || e.message || "Could not send verification email." };
     }
   },
   async resendVerification() {
     await this.init();
-    const user = this.auth.currentUser;
-    if (!user) return { ok: false, error: "Log in with your email and password first." };
-    if (user.emailVerified) return { ok: true, error: "Your email is already verified." };
-    return this.sendExternalVerification(user);
+    let user = this.auth.currentUser;
+    if (!user) return { ok: false, error: "Log in with your email and password first (even if not verified yet)." };
+    await this._api.reload(user);
+    user = this.auth.currentUser;
+    if (user.emailVerified) return { ok: true, already: true, error: "Your email is already verified. You can log in." };
+    return this.sendFirebaseVerification(user);
   },
   async googleLogin() {
     await this.init();
