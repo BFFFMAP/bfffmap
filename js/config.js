@@ -7,5 +7,7 @@ window.BFFFMAP_CONFIG = {
     messagingSenderId: "810461437878",
     appId: "1:810461437878:web:324ab2ad8a5b4a78ea6b17"
   },
-  adminUid: "wvCOOAApW6eaMjCJ16d0Ud2RJt33"
+  adminUid: "wvCOOAApW6eaMjCJ16d0Ud2RJt33",
+  // Set true only after Firebase verification emails work for you
+  requireEmailVerification: false
 };

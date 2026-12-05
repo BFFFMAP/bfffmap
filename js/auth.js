@@ -42,7 +42,11 @@ const ELIMINATE_SLUGS = [
 ];
 
 function cfg() {
-  return window.BFFFMAP_CONFIG || { firebase: null, adminUid: "" };
+  return window.BFFFMAP_CONFIG || { firebase: null, adminUid: "", requireEmailVerification: false };
+}
+function requireEmailVerification() {
+  // default OFF so GitHub Pages site works if Firebase email is broken
+  return cfg().requireEmailVerification === true;
 }
 
 function useFirebase() {
@@ -199,7 +203,15 @@ const FB = {
     try {
       const cred = await this._api.signInWithEmailAndPassword(this.auth, (email || "").trim(), password || "");
       await this._api.reload(cred.user);
-      if (!cred.user.emailVerified) return { ok: false, needsVerification: true, error: "Please verify your email before signing in. Check your inbox (and spam), then use Resend if needed." };
+      if (requireEmailVerification() && !cred.user.emailVerified) {
+        return { ok: false, needsVerification: true, error: "Please verify your email before signing in. Check inbox/spam, or use Resend." };
+      }
+      if (!cred.user.emailVerified) {
+        // Soft mode: allow login, but flag so UI can still offer Resend
+        this._userCache = { ...(this._userCache || {}), uid: cred.user.uid, email: cred.user.email, emailVerified: false };
+        await new Promise(r => setTimeout(r, 200));
+        return { ok: true, needsVerification: true, user: await this.currentUser() };
+      }
       await new Promise(r => setTimeout(r, 250));
       this._userCache = { ...(this._userCache || {}), uid: cred.user.uid, email: cred.user.email, emailVerified: true };
       return { ok: true, user: await this.currentUser() };
@@ -215,35 +227,47 @@ const FB = {
   },
   async sendFirebaseVerification(user) {
     if (!user) return { ok: false, error: "No signed-in user to verify." };
+    try { await this._api.reload(user); } catch (_) {}
+    user = this.auth.currentUser || user;
     if (user.emailVerified) return { ok: true, already: true };
 
-    const map = {
-      "auth/too-many-requests": "Too many emails sent. Wait a few minutes and try again.",
-      "auth/network-request-failed": "Network error — check connection / ad blockers.",
-      "auth/unauthorized-continue-uri": "Add bfffmap.github.io under Firebase → Authentication → Settings → Authorized domains.",
-      "auth/invalid-continue-uri": "Verification continue URL is invalid.",
-      "auth/missing-continue-uri": "Verification continue URL missing.",
-      "auth/user-token-expired": "Session expired. Log in again, then resend.",
-      "auth/user-not-found": "Account not found. Register again."
-    };
-
-    // Try with continue URL first, then plain send (more reliable on some projects)
     try {
-      const actionCodeSettings = {
-        url: "https://bfffmap.github.io/bfffmap/account.html",
-        handleCodeInApp: false
-      };
-      await this._api.sendEmailVerification(user, actionCodeSettings);
+      await user.getIdToken(true);
+    } catch (e) {
+      return { ok: false, error: "Session expired. Log in again, then resend. [" + (e.code || "") + "]" };
+    }
+
+    // Prefer plain send (no continue URL) — avoids INVALID_CONTINUE_URI 400s
+    try {
+      await this._api.sendEmailVerification(user);
       return { ok: true };
     } catch (e1) {
       try {
-        await this._api.sendEmailVerification(user);
+        await this._api.sendEmailVerification(user, {
+          url: "https://bfffmap.github.io/bfffmap/account.html",
+          handleCodeInApp: false
+        });
         return { ok: true };
       } catch (e2) {
         const err = e2 || e1;
         const code = err.code || "";
-        const msg = map[code] || err.message || "Could not send verification email.";
-        return { ok: false, error: msg + (code ? " [" + code + "]" : "") };
+        const detail = (err.customData && (err.customData.message || err.customData.serverResponse)) || "";
+        const map = {
+          "auth/too-many-requests": "Too many emails sent. Wait a few minutes.",
+          "auth/network-request-failed": "Network error / ad blocker.",
+          "auth/unauthorized-continue-uri": "Add bfffmap.github.io in Authentication → Settings → Authorized domains.",
+          "auth/invalid-continue-uri": "Continue URL rejected by Firebase.",
+          "auth/invalid-id-token": "Session invalid. Log out, log in, resend.",
+          "auth/user-token-expired": "Session expired. Log in again, then resend.",
+          "auth/missing-email": "This account has no email address."
+        };
+        return {
+          ok: false,
+          error: (map[code] || err.message || "Could not send verification email.") +
+            (code ? " [" + code + "]" : "") +
+            (detail ? " " + String(detail).slice(0, 180) : "") +
+            " — Open DevTools → Network → sendOobCode → Response for the exact Firebase message."
+        };
       }
     }
   },
