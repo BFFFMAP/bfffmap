@@ -120,13 +120,62 @@ const FB = {
     return !!(uid && (uid === a || uid === hardcoded));
   },
 
+  async loadProfile(uid, email) {
+    const { doc, getDoc, setDoc } = this._api;
+    try {
+      const snap = await getDoc(doc(this.db, "users", uid));
+      if (snap.exists()) {
+        const data = snap.data();
+        this._userCache = {
+          uid,
+          email: email || data.email || "",
+          emailVerified: true,
+          username: data.username || "?",
+          displayName: data.displayName || data.username || "User",
+          pfp: data.pfp || "2369",
+          verified: !!data.verified,
+          bio: data.bio || "",
+          favoriteCharacter: data.favoriteCharacter || "",
+          customRole: data.customRole || "",
+          customRoleColor: data.customRoleColor || "",
+          ...data
+        };
+        return this._userCache;
+      }
+    } catch (e) {
+      console.warn("loadProfile", e);
+    }
+    // No profile doc yet — minimal cache so admin can still use the site
+    this._userCache = {
+      uid,
+      email: email || "",
+      emailVerified: true,
+      username: "?",
+      displayName: "User",
+      pfp: "2369",
+      verified: this.isAdmin(uid)
+    };
+    return this._userCache;
+  },
+
   async currentUser() {
     await this.init();
     const authUser = this.auth?.currentUser;
-    if (authUser) {
-      try { await this._api.reload(authUser); } catch (_) {}
-      /* email verification disabled */
+    if (!authUser) {
+      this._userCache = null;
+      return null;
     }
+    try { await this._api.reload(authUser); } catch (_) {}
+
+    const needsFetch = !this._userCache
+      || this._userCache.uid !== authUser.uid
+      || !this._userCache.username
+      || this._userCache.username === "?";
+
+    if (needsFetch) {
+      await this.loadProfile(authUser.uid, authUser.email);
+    }
+
     const u = this._userCache;
     if (!u) return null;
     return {
@@ -201,8 +250,7 @@ const FB = {
     try {
       const cred = await this._api.signInWithEmailAndPassword(this.auth, (email || "").trim(), password || "");
       await this._api.reload(cred.user);
-      await new Promise(r => setTimeout(r, 200));
-      this._userCache = { ...(this._userCache || {}), uid: cred.user.uid, email: cred.user.email, emailVerified: true };
+      await this.loadProfile(cred.user.uid, cred.user.email);
       return { ok: true, user: await this.currentUser() };
     } catch (e) {
       return { ok: false, error: "Invalid email or password." };
@@ -296,7 +344,7 @@ const FB = {
     } catch (e) { return { ok: false, error: e.message || "Could not create your profile." }; }
   },
 
-  async updateProfile({ displayName, pfp }) {
+  async updateProfile({ displayName, pfp, username }) {
     await this.init();
     const u = await this.currentUser();
     if (!u) return { ok: false, error: "Not logged in." };
@@ -310,8 +358,30 @@ const FB = {
       if (!CHARACTERS.some(c => c.slug === pfp)) return { ok: false, error: "Invalid character pfp." };
       patch.pfp = pfp;
     }
+    // Allow claiming a username once if missing
+    if (username != null && (!u.username || u.username === "?")) {
+      username = String(username).trim().toLowerCase().replace(/[^a-z0-9_]/g, "");
+      if (username.length < 3 || username.length > 20) return { ok: false, error: "Username must be 3–20 letters/numbers/_." };
+      const unameRef = this._api.doc(this.db, "usernames", username);
+      try {
+        const existing = await this._api.getDoc(unameRef);
+        if (existing.exists() && existing.data().uid !== u.uid) return { ok: false, error: "Username already taken." };
+        await this._api.setDoc(unameRef, { uid: u.uid });
+        patch.username = username;
+      } catch (e) {
+        return { ok: false, error: "Could not set username: " + (e.message || e.code || "") };
+      }
+    }
     try {
-      await this._api.updateDoc(this._api.doc(this.db, "users", u.uid), patch);
+      await this._api.setDoc(this._api.doc(this.db, "users", u.uid), {
+        email: u.email || "",
+        username: patch.username || u.username || "?",
+        displayName: patch.displayName || u.displayName || "User",
+        pfp: patch.pfp || u.pfp || "2369",
+        verified: !!u.verified,
+        createdAt: u.createdAt || Date.now(),
+        ...patch
+      }, { merge: true });
       this._userCache = { ...this._userCache, ...patch };
       return { ok: true, user: await this.currentUser() };
     } catch (e) {
