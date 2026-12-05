@@ -47,10 +47,14 @@ header {
 }
 
 .logo {
-  font-size: 1.45rem;
-  font-weight: 800;
-  letter-spacing: -0.5px;
-  color: var(--accent);
+  display: inline-block;
+  width: min(220px, 52vw);
+  height: 48px;
+  background: url("../assets/logo.png") center / contain no-repeat;
+  text-indent: -9999px;
+  overflow: hidden;
+  color: transparent;
+  font-size: 0;
 }
 
 nav { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
@@ -510,7 +514,7 @@ h2.section-title {
   aspect-ratio: 2048 / 783;
   height: auto;
   overflow: hidden;
-  background: url("../assets/bfffmap-logo.svg") center / contain no-repeat;
+  background: url("../assets/logo.png") center / contain no-repeat;
   font-size: 0 !important;
   color: transparent !important;
   text-indent: -9999px;
