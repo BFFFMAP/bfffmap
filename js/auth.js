@@ -214,6 +214,20 @@ const FB = {
     this._userCache = null;
   },
   async sendFirebaseVerification(user) {
+    if (!user) return { ok: false, error: "No signed-in user to verify." };
+    if (user.emailVerified) return { ok: true, already: true };
+
+    const map = {
+      "auth/too-many-requests": "Too many emails sent. Wait a few minutes and try again.",
+      "auth/network-request-failed": "Network error — check connection / ad blockers.",
+      "auth/unauthorized-continue-uri": "Add bfffmap.github.io under Firebase → Authentication → Settings → Authorized domains.",
+      "auth/invalid-continue-uri": "Verification continue URL is invalid.",
+      "auth/missing-continue-uri": "Verification continue URL missing.",
+      "auth/user-token-expired": "Session expired. Log in again, then resend.",
+      "auth/user-not-found": "Account not found. Register again."
+    };
+
+    // Try with continue URL first, then plain send (more reliable on some projects)
     try {
       const actionCodeSettings = {
         url: "https://bfffmap.github.io/bfffmap/account.html",
@@ -221,12 +235,16 @@ const FB = {
       };
       await this._api.sendEmailVerification(user, actionCodeSettings);
       return { ok: true };
-    } catch (e) {
-      const map = {
-        "auth/too-many-requests": "Too many emails sent. Wait a bit and try again.",
-        "auth/network-request-failed": "Network error — check connection / ad blockers."
-      };
-      return { ok: false, error: map[e.code] || e.message || "Could not send verification email." };
+    } catch (e1) {
+      try {
+        await this._api.sendEmailVerification(user);
+        return { ok: true };
+      } catch (e2) {
+        const err = e2 || e1;
+        const code = err.code || "";
+        const msg = map[code] || err.message || "Could not send verification email.";
+        return { ok: false, error: msg + (code ? " [" + code + "]" : "") };
+      }
     }
   },
   async resendVerification() {
