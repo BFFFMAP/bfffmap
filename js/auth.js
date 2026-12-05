@@ -125,7 +125,7 @@ const FB = {
     const authUser = this.auth?.currentUser;
     if (authUser) {
       try { await this._api.reload(authUser); } catch (_) {}
-      if (!authUser.emailVerified) return null;
+      /* email verification disabled */
     }
     const u = this._userCache;
     if (!u) return null;
@@ -189,10 +189,8 @@ const FB = {
         return { ok: false, error: "Account auth worked but profile write failed. Publish firestore.rules. (" + (e.code || e.message || "unknown") + ")" };
       }
 
-      this._userCache = { uid, email, username, displayName, pfp, verified: false };
-      const sent = await this.sendFirebaseVerification(cred.user);
-      return { ok: true, needsVerification: true, verificationSent: sent.ok,
-        error: sent.ok ? "" : ("Account created, but verification email could not be sent: " + sent.error) };
+      this._userCache = { uid, email, username, displayName, pfp, verified: false, emailVerified: true };
+      return { ok: true };
     } catch (e) {
       return { ok: false, error: "Register failed: " + (e.message || String(e)) };
     }
@@ -203,16 +201,7 @@ const FB = {
     try {
       const cred = await this._api.signInWithEmailAndPassword(this.auth, (email || "").trim(), password || "");
       await this._api.reload(cred.user);
-      if (requireEmailVerification() && !cred.user.emailVerified) {
-        return { ok: false, needsVerification: true, error: "Please verify your email before signing in. Check inbox/spam, or use Resend." };
-      }
-      if (!cred.user.emailVerified) {
-        // Soft mode: allow login, but flag so UI can still offer Resend
-        this._userCache = { ...(this._userCache || {}), uid: cred.user.uid, email: cred.user.email, emailVerified: false };
-        await new Promise(r => setTimeout(r, 200));
-        return { ok: true, needsVerification: true, user: await this.currentUser() };
-      }
-      await new Promise(r => setTimeout(r, 250));
+      await new Promise(r => setTimeout(r, 200));
       this._userCache = { ...(this._userCache || {}), uid: cred.user.uid, email: cred.user.email, emailVerified: true };
       return { ok: true, user: await this.currentUser() };
     } catch (e) {
@@ -271,15 +260,7 @@ const FB = {
       }
     }
   },
-  async resendVerification() {
-    await this.init();
-    let user = this.auth.currentUser;
-    if (!user) return { ok: false, error: "Log in with your email and password first (even if not verified yet)." };
-    await this._api.reload(user);
-    user = this.auth.currentUser;
-    if (user.emailVerified) return { ok: true, already: true, error: "Your email is already verified. You can log in." };
-    return this.sendFirebaseVerification(user);
-  },
+  async resendVerification() { return { ok: true, error: "Email verification is disabled." }; },
   async googleLogin() {
     await this.init();
     try {
@@ -298,7 +279,7 @@ const FB = {
   async completeGoogleProfile(username, pfp) {
     await this.init();
     const user = this.auth.currentUser;
-    if (!user || !user.emailVerified) return { ok: false, error: "Complete Google sign-in first." };
+    if (!user) return { ok: false, error: "Complete Google sign-in first." };
     username = String(username || "").trim().toLowerCase();
     if (!/^[a-z0-9_]{3,20}$/.test(username)) return { ok: false, error: "Username: 3–20 chars, a-z, 0-9, underscore." };
     const unameRef = this._api.doc(this.db, "usernames", username);
