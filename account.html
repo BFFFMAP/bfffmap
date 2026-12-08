@@ -72,8 +72,6 @@
         <textarea id="profBio" rows="4" maxlength="240" placeholder="Tell everyone a little about yourself (240 characters max)."></textarea>
         <label for="profFavorite">Favorite character</label>
         <select id="profFavorite"></select>
-        <p><button class="btn btn-outline" id="saveExtras" type="button">Save bio & favorite</button></p>
-        <p class="form-success" id="extrasOk"></p>
         <p style="margin-top:14px;">
           <button class="btn" id="saveProf">Save profile</button>
           <button class="btn btn-outline" id="logoutBtn" style="margin-left:8px;">Log out</button>
@@ -209,14 +207,23 @@
       refresh().then(() => window.BFFFMAPProfiles?.setupAccount());
     };
     document.getElementById("saveProf").onclick = async () => {
+      const bioEl = document.getElementById("profBio");
+      const favEl = document.getElementById("profFavorite");
+      const bio = bioEl ? bioEl.value.trim() : "";
+      if (bio.length > 240) {
+        document.getElementById("profErr").textContent = "Bio must be 240 characters or fewer.";
+        return;
+      }
       const patch = {
         displayName: document.getElementById("profDisplay").value,
-        pfp: selectedProfPfp
+        pfp: selectedProfPfp,
+        bio,
+        favoriteCharacter: favEl ? favEl.value : ""
       };
       const pu = document.getElementById("profUser");
       if (pu && !pu.disabled && pu.value.trim()) patch.username = pu.value.trim().toLowerCase();
       const r = await BFFFMAP.updateProfile(patch);
-      document.getElementById("profErr").textContent = r.ok ? "" : r.error;
+      document.getElementById("profErr").textContent = r.ok ? "" : (r.error || "");
       document.getElementById("profOk").textContent = r.ok ? "Saved." : "";
       if (r.ok) refresh().then(() => window.BFFFMAPProfiles?.setupAccount());
     };
