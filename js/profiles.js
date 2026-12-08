@@ -85,24 +85,7 @@
     try {
       const me = await window.BFFFMAP.currentUser();
       if (me) { bio.value = me.bio || ""; favorite.value = me.favoriteCharacter || ""; }
-      if (!accountBound) {
-        accountBound = true;
-        document.getElementById("saveExtras")?.addEventListener("click", async () => {
-          const msg = document.getElementById("extrasOk"); msg.textContent = "Saving…";
-          try {
-            const appMod = await import("https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js");
-            const authMod = await import("https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js");
-            const dbMod = await import("https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js");
-            const app = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(cfg.firebase);
-            const user = authMod.getAuth(app).currentUser;
-            if (!user) throw new Error("Sign in first.");
-            if (bio.value.length > 240) throw new Error("Bio must be 240 characters or fewer.");
-            await dbMod.updateDoc(dbMod.doc(dbMod.getFirestore(app),"users",user.uid),{bio:bio.value.trim(),favoriteCharacter:favorite.value});
-            msg.textContent = "Profile details saved.";
-            await loadDirectory();
-          } catch(e) { msg.textContent = e.message || "Could not save profile."; }
-        });
-      }
+      /* bio/favorite saved via main Save profile button */
     } catch(e) { console.warn("Account profile:",e); }
     await loadDirectory();
   }
@@ -123,19 +106,23 @@
       root.innerHTML = '<section class="form-box profile-view"><img class="profile-view-avatar" src="assets/characters/' + (chars().some(c => c.slug === u.pfp) ? esc(u.pfp) : "2369") + '.png" alt=""><h1>' + esc(u.displayName || u.username || "User") + '</h1><p class="profile-handle">@' + esc(u.username || "user") + ' ' + role + (u.verified ? ' <span class="verified">✓ Verified</span>' : '') + '</p><h2>About</h2><p class="profile-bio">' + esc(u.bio || "This user has not written a bio yet.") + '</p>' + (char ? '<div class="profile-featured"><img src="assets/characters/' + esc(char.slug) + '.png" alt=""><div><strong>Favorite character</strong><div>' + esc(char.name) + '</div></div></div>' : '<p class="profile-muted">No favorite character selected.</p>') + '</section>';
       if (!admin) return;
       const panel = document.createElement("section"); panel.className = "form-box profile-admin";
-      panel.innerHTML = '<h2>Manage account</h2><p class="profile-muted">Administrator controls for this member.</p><div class="profile-admin-grid"><div><label>Display name</label><input id="admDisplay" maxlength="30"></div><div><label>Profile picture</label><select id="admPfp"></select></div><div><label>Custom title</label><input id="admRole" maxlength="24"></div><div><label>Title color</label><input id="admColor" type="color"></div><div><label>Favorite character</label><select id="admFavorite"></select></div><div><label>Verified / moderator</label><select id="admVerified"><option value="false">Not verified</option><option value="true">Verified</option></select></div><div><label>Directory order</label><input id="admOrder" type="number" step="1"></div></div><label>Bio</label><textarea id="admBio" rows="4" maxlength="240"></textarea><p style="margin-top:12px"><button class="btn" id="admSave" type="button">Save account changes</button></p><p id="admStatus" class="profile-muted"></p>';
+      panel.innerHTML = '<h2>Manage account</h2><p class="profile-muted">Admin-only: custom title and moderator status. Display name, bio, and pfp are edited by the user on their own account.</p><div class="profile-admin-grid"><div><label>Custom title</label><input id="admRole" maxlength="24" placeholder="e.g. Moderator"></div><div><label>Title color</label><input id="admColor" type="color"></div><div><label>Moderator</label><select id="admVerified"><option value="false">No</option><option value="true">Yes</option></select></div><div><label>Directory order</label><input id="admOrder" type="number" step="1"></div></div><p style="margin-top:12px"><button class="btn" id="admSave" type="button">Save admin settings</button></p><p id="admStatus" class="profile-muted"></p>';
       root.appendChild(panel);
       const byId = id => panel.querySelector("#"+id);
-      byId("admDisplay").value = u.displayName || "";
-      byId("admPfp").innerHTML = chars().map(c=>'<option value="'+esc(c.slug)+'">'+esc(c.name)+'</option>').join(""); byId("admPfp").value = u.pfp || "2369";
-      byId("admRole").value = u.customRole || ""; byId("admColor").value = validColor(u.customRoleColor) ? u.customRoleColor : "#7c5cff";
-      byId("admFavorite").innerHTML = '<option value="">None</option>'+chars().map(c=>'<option value="'+esc(c.slug)+'">'+esc(c.name)+'</option>').join(""); byId("admFavorite").value = u.favoriteCharacter || "";
-      byId("admVerified").value = String(!!u.verified); byId("admOrder").value = Number.isFinite(Number(u.directoryOrder)) ? u.directoryOrder : 0; byId("admBio").value = u.bio || "";
+      byId("admRole").value = u.customRole || "";
+      byId("admColor").value = validColor(u.customRoleColor) ? u.customRoleColor : "#7c5cff";
+      byId("admVerified").value = String(!!u.verified);
+      byId("admOrder").value = Number.isFinite(Number(u.directoryOrder)) ? u.directoryOrder : 0;
       byId("admSave").addEventListener("click",async()=>{
         const button=byId("admSave"), status=byId("admStatus"); button.disabled=true; status.textContent="Saving…";
         try {
-          await updateAdmin(uid,{displayName:byId("admDisplay").value.trim(),pfp:byId("admPfp").value,customRole:byId("admRole").value.trim(),customRoleColor:byId("admColor").value,favoriteCharacter:byId("admFavorite").value,verified:byId("admVerified").value==="true",directoryOrder:Number(byId("admOrder").value),bio:byId("admBio").value.trim()});
-          status.textContent="Account updated."; location.reload();
+          await updateAdmin(uid,{
+            customRole: byId("admRole").value.trim(),
+            customRoleColor: byId("admColor").value,
+            verified: byId("admVerified").value==="true",
+            directoryOrder: Number(byId("admOrder").value)
+          });
+          status.textContent="Admin settings saved."; location.reload();
         } catch(e) { status.textContent=e.message || "Could not save changes."; button.disabled=false; }
       });
     } catch(e) { root.textContent = e.message || "Could not load this profile."; }

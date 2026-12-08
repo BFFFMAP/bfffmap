@@ -344,7 +344,7 @@ const FB = {
     } catch (e) { return { ok: false, error: e.message || "Could not create your profile." }; }
   },
 
-  async updateProfile({ displayName, pfp, username }) {
+  async updateProfile({ displayName, pfp, username, bio, favoriteCharacter }) {
     await this.init();
     const u = await this.currentUser();
     if (!u) return { ok: false, error: "Not logged in." };
@@ -357,6 +357,18 @@ const FB = {
     if (pfp != null) {
       if (!CHARACTERS.some(c => c.slug === pfp)) return { ok: false, error: "Invalid character pfp." };
       patch.pfp = pfp;
+    }
+    if (bio != null) {
+      bio = String(bio).trim();
+      if (bio.length > 240) return { ok: false, error: "Bio must be 240 characters or fewer." };
+      patch.bio = bio;
+    }
+    if (favoriteCharacter != null) {
+      favoriteCharacter = String(favoriteCharacter || "");
+      if (favoriteCharacter && !CHARACTERS.some(c => c.slug === favoriteCharacter)) {
+        return { ok: false, error: "Invalid favorite character." };
+      }
+      patch.favoriteCharacter = favoriteCharacter;
     }
     // Allow claiming a username once if missing
     if (username != null && (!u.username || u.username === "?")) {
@@ -399,16 +411,18 @@ const FB = {
     await this.init();
     const me = await this.currentUser();
     if (!me || !this.isAdmin(me.uid)) return { ok: false, error: "Admin only." };
-    const allowed = ["displayName", "pfp", "bio", "favoriteCharacter", "customRole", "customRoleColor", "verified", "directoryOrder"];
+    // Admin may only set role/title, moderator flag, and directory order
+    const allowed = ["customRole", "customRoleColor", "verified", "directoryOrder"];
     const clean = {};
     for (const key of allowed) if (Object.prototype.hasOwnProperty.call(patch, key)) clean[key] = patch[key];
-    if (clean.displayName != null && (String(clean.displayName).trim().length < 1 || String(clean.displayName).length > 30)) return { ok: false, error: "Display name must be 1–30 characters." };
-    if (clean.pfp != null && !CHARACTERS.some(c => c.slug === clean.pfp)) return { ok: false, error: "Invalid character." };
-    if (clean.bio != null && String(clean.bio).length > 240) return { ok: false, error: "Bio must be 240 characters or fewer." };
-    if (clean.favoriteCharacter != null && clean.favoriteCharacter !== "" && !CHARACTERS.some(c => c.slug === clean.favoriteCharacter)) return { ok: false, error: "Invalid favorite character." };
     if (clean.customRole != null && String(clean.customRole).length > 24) return { ok: false, error: "Role must be 24 characters or fewer." };
-    if (clean.customRoleColor != null && !/^#[0-9a-fA-F]{6}$/.test(clean.customRoleColor)) return { ok: false, error: "Invalid role color." };
-    if (clean.directoryOrder != null && !Number.isFinite(Number(clean.directoryOrder))) return { ok: false, error: "Invalid directory order." };
+    if (clean.customRoleColor != null && clean.customRoleColor !== "" && !/^#[0-9a-fA-F]{6}$/.test(clean.customRoleColor)) return { ok: false, error: "Invalid role color." };
+    if (clean.verified != null) clean.verified = !!clean.verified;
+    if (clean.directoryOrder != null) {
+      clean.directoryOrder = Number(clean.directoryOrder);
+      if (!Number.isFinite(clean.directoryOrder)) return { ok: false, error: "Invalid directory order." };
+    }
+    if (!Object.keys(clean).length) return { ok: false, error: "Nothing to update." };
     try { await this._api.updateDoc(this._api.doc(this.db, "users", targetUid), clean); return { ok: true }; }
     catch (e) { return { ok: false, error: e.message || "Could not update account." }; }
   },
