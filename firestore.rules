@@ -1,0 +1,97 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Email verification is NOT required for this site
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.uid == 'wvCOOAApW6eaMjCJ16d0Ud2RJt33';
+    }
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+    function userDoc(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)).data;
+    }
+    function isModerator() {
+      return isAdmin()
+        || (isSignedIn()
+            && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+            && userDoc(request.auth.uid).verified == true);
+    }
+
+    match /users/{uid} {
+      // Profiles readable by anyone signed in (directory / admin tools)
+      allow read: if isSignedIn();
+
+      // First-time profile create
+      allow create: if isOwner(uid)
+        && request.resource.data.username is string
+        && request.resource.data.displayName is string
+        && request.resource.data.pfp is string
+        && request.resource.data.verified == false
+        && request.resource.data.username.size() >= 1
+        && request.resource.data.username.size() <= 20
+        && request.resource.data.displayName.size() >= 1
+        && request.resource.data.displayName.size() <= 30;
+
+      // Owner can edit profile fields (not verified flag)
+      allow update: if isOwner(uid)
+        && request.resource.data.verified == resource.data.verified
+        && (
+          // normal: username locked once set
+          request.resource.data.username == resource.data.username
+          // or claim username if missing / placeholder
+          || resource.data.username == '?'
+          || !('username' in resource.data)
+        )
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly([
+              'displayName', 'pfp', 'bio', 'favoriteCharacter',
+              'username', 'email', 'createdAt',
+              'customRole', 'customRoleColor'
+            ]);
+
+      // Admin can set moderator + custom role, etc.
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['verified', 'customRole', 'customRoleColor', 'directoryOrder']);
+
+      allow delete: if false;
+    }
+
+    match /usernames/{username} {
+      allow read: if true;
+      allow create: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid']);
+      allow update, delete: if false;
+    }
+
+    match /votes_elim/{uid} {
+      allow read: if isModerator();
+      allow create, update: if isOwner(uid)
+        && request.resource.data.slug is string
+        && request.resource.data.keys().hasOnly(['slug', 'updatedAt']);
+      allow delete: if isOwner(uid);
+    }
+    match /votes_fav/{uid} {
+      allow read: if isModerator();
+      allow create, update: if isOwner(uid)
+        && request.resource.data.slug is string
+        && request.resource.data.keys().hasOnly(['slug', 'updatedAt']);
+      allow delete: if isOwner(uid);
+    }
+
+    match /site/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /charContent/{slug} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+  }
+}

@@ -1,0 +1,2 @@
+Put title.png in the site root (same folder as index.html / favicon.png).
+It replaces the "Battle For Fanny, Flower, Match & Pencil" hero heading.
