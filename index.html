@@ -4,31 +4,44 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>BFFFMAP – Battle For Fanny, Flower, Match, and Pencil</title>
-    <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="icon" type="image/png" href="favicon.png">
   <link rel="apple-touch-icon" href="favicon.png">
   <link rel="stylesheet" href="css/style.css">
+  <style>
+    .page { display: none; }
+    .page.active { display: block; }
+    .title-logo {
+      display: block;
+      max-width: min(720px, 94vw);
+      width: 100%;
+      height: auto;
+      margin: 0 auto 18px;
+    }
+    .hero { text-align: center; }
+  </style>
 </head>
 <body>
   <header>
     <div class="header-inner">
-      <a href="index.html" class="logo">BFFFMAP</a>
-      <nav>
-        <a href="index.html" class="active">Home</a>
-        <a href="characters.html">Characters</a>
-        <a href="teams.html">Teams</a>
-        <a href="episodes.html">Episodes</a>
-        <a href="vote.html">Vote</a>
+      <a href="#home" class="logo" data-route="home">BFFFMAP</a>
+      <nav id="mainNav">
+        <a href="#home" data-route="home">Home</a>
+        <a href="#characters" data-route="characters">Characters</a>
+        <a href="#teams" data-route="teams">Teams</a>
+        <a href="#episodes" data-route="episodes">Episodes</a>
+        <a href="#vote" data-route="vote">Vote</a>
+        <a href="#account" data-route="account">Account</a>
         <span id="navAuth"></span>
       </nav>
     </div>
   </header>
 
-  <div class="hero">
-    <h1>Battle For <span>Fanny, Flower, Match & Pencil</span></h1>
+  <div id="page-home" class="page"><div class="hero">
+    <img src="title.png" alt="Battle For Fanny, Flower, Match & Pencil" class="title-logo">
     <p id="heroText">28 contestants. 4 teams. 1 Fanny, Flower, Match and Pencil. This is BFFFMAP.</p>
     <div class="btn-row">
-      <a href="episodes.html" class="btn">Watch Episodes</a>
-      <a href="vote.html" class="btn btn-outline">Vote Now</a>
+      <a href="#episodes" class="btn">Watch Episodes</a>
+      <a href="#vote" class="btn btn-outline">Vote Now</a>
     </div>
   </div>
 
@@ -41,7 +54,7 @@
     <p class="subtitle">Four teams of seven. Only one can win the FFMAP.</p>
 
     <div class="card-grid">
-      <a href="teams.html" class="card team-card">
+      <a href="#teams" class="card team-card">
         <div class="team-name">View All Teams</div>
         <div class="leader">Games and Watches · B.E.E.P. 2.0 · Triple-A · Lords of Variety</div>
         <p>Open the teams page to pick a roster and meet the members.</p>
@@ -50,18 +63,316 @@
 
     <h2 class="section-title">Quick Links</h2>
     <div class="card-grid">
-      <a href="characters.html" class="card">
+      <a href="#characters" class="card">
         <h3>All Contestants</h3>
         <p>Browse every character.</p>
       </a>
-      <a href="characters/2369.html" class="card">
+      <a href="#character/2369" class="card">
         <h3>Meet the Host</h3>
         <p>2369 — adorable, high-pitched, and secretly intimidating.</p>
       </a>
-      <a href="account.html" class="card">
+      <a href="#account" class="card">
         <h3>Account</h3>
         <p>Create an account, set a character pfp, and vote.</p>
       </a>
+    </div>
+  </div></div>
+  <div id="page-characters" class="page"><div class="container">
+    <div class="team-header">
+      <h1>Characters</h1>
+      <p class="leader-line">Click a character to view their page.</p>
+    </div>
+
+    <div class="icon-grid">
+      <a href="#character/2369" class="icon-card" title="2369"><img src="assets/characters/2369.png" alt="2369"></a>
+      <a href="#character/amethyst" class="icon-card" title="Amethyst"><img src="assets/characters/amethyst.png" alt="Amethyst"></a>
+      <a href="#character/animated" class="icon-card" title="Animated"><img src="assets/characters/animated.png" alt="Animated"></a>
+      <a href="#character/axe" class="icon-card" title="Axe"><img src="assets/characters/axe.png" alt="Axe"></a>
+      <a href="#character/bacon" class="icon-card" title="Bacon"><img src="assets/characters/bacon.png" alt="Bacon"></a>
+      <a href="#character/burger" class="icon-card" title="Burger"><img src="assets/characters/burger.png" alt="Burger"></a>
+      <a href="#character/calm-and-peaceful-leafy" class="icon-card" title="Calm and Peaceful Leafy"><img src="assets/characters/calm-and-peaceful-leafy.png" alt="Calm and Peaceful Leafy"></a>
+      <a href="#character/cupcake" class="icon-card" title="Cupcake"><img src="assets/characters/cupcake.png" alt="Cupcake"></a>
+      <a href="#character/davidora" class="icon-card" title="Davidora"><img src="assets/characters/davidora.png" alt="Davidora"></a>
+      <a href="#character/evil-balloony" class="icon-card" title="Evil Balloony"><img src="assets/characters/evil-balloony.png" alt="Evil Balloony"></a>
+      <a href="#character/firey-sr" class="icon-card" title="Firey Sr."><img src="assets/characters/firey-sr.png" alt="Firey Sr."></a>
+      <a href="#character/glasses" class="icon-card" title="Glasses"><img src="assets/characters/glasses.png" alt="Glasses"></a>
+      <a href="#character/ice-cream" class="icon-card" title="Ice Cream"><img src="assets/characters/ice-cream.png" alt="Ice Cream"></a>
+      <a href="#character/im-with-stupid" class="icon-card" title="I'm With Stupid"><img src="assets/characters/im-with-stupid.png" alt="I'm With Stupid"></a>
+      <a href="#character/macaroni-and-cheese-cup" class="icon-card" title="Macaroni and Cheese Cup"><img src="assets/characters/macaroni-and-cheese-cup.png" alt="Macaroni and Cheese Cup"></a>
+      <a href="#character/mask" class="icon-card" title="Mask"><img src="assets/characters/mask.png" alt="Mask"></a>
+      <a href="#character/mr-game-and-watch" class="icon-card" title="Mr. Game and Watch"><img src="assets/characters/mr-game-and-watch.png" alt="Mr. Game and Watch"></a>
+      <a href="#character/pointy" class="icon-card" title="Pointy"><img src="assets/characters/pointy.png" alt="Pointy"></a>
+      <a href="#character/roboty-2" class="icon-card" title="Roboty 2.0"><img src="assets/characters/roboty-2.png" alt="Roboty 2.0"></a>
+      <a href="#character/rupee" class="icon-card" title="₹"><img src="assets/characters/rupee.png" alt="₹"></a>
+      <a href="#character/seventeen-ball" class="icon-card" title="17-Ball"><img src="assets/characters/seventeen-ball.png" alt="17-Ball"></a>
+      <a href="#character/shades" class="icon-card" title="Shades"><img src="assets/characters/shades.png" alt="Shades"></a>
+      <a href="#character/skull" class="icon-card" title="Skull"><img src="assets/characters/skull.png" alt="Skull"></a>
+      <a href="#character/soccer-ball" class="icon-card" title="Soccer Ball"><img src="assets/characters/soccer-ball.png" alt="Soccer Ball"></a>
+      <a href="#character/sparkle" class="icon-card" title="Sparkle"><img src="assets/characters/sparkle.png" alt="Sparkle"></a>
+      <a href="#character/stupid" class="icon-card" title="Stupid"><img src="assets/characters/stupid.png" alt="Stupid"></a>
+      <a href="#character/tic" class="icon-card" title="Tic"><img src="assets/characters/tic.png" alt="Tic"></a>
+      <a href="#character/tac" class="icon-card" title="Tac"><img src="assets/characters/tac.png" alt="Tac"></a>
+      <a href="#character/toe" class="icon-card" title="Toe"><img src="assets/characters/toe.png" alt="Toe"></a>
+      <a href="#character/verity" class="icon-card" title="Verity"><img src="assets/characters/verity.png" alt="Verity"></a>
+    </div>
+
+    <p style="margin-top:32px;">
+      <a href="#home" class="back-link">← Home</a>
+    </p>
+  </div></div>
+  <div id="page-teams" class="page"><div class="container">
+    <div class="team-header">
+      <h1>Teams</h1>
+      <p class="leader-line">Four teams of seven. Pick a team to see its members.</p>
+    </div>
+
+    <div class="card-grid">
+      <a href="#team/games-and-watches" class="card team-card">
+        <div class="team-name">The Games and Watches</div>
+        <div class="leader">Leader: Soccer Ball</div>
+        <p>The social team — lots of friendships and group energy.</p>
+      </a>
+      <a href="#team/beep-2" class="card team-card">
+        <div class="team-name">B.E.E.P. 2.0</div>
+        <div class="leader">Leader: Roboty 2.0</div>
+        <p>Chaotic, violent, and somehow still functional.</p>
+      </a>
+      <a href="#team/triple-a" class="card team-card">
+        <div class="team-name">Triple-A</div>
+        <div class="leader">Leader: Macaroni and Cheese Cup</div>
+        <p>Full of tension, statistics, and unresolved issues.</p>
+      </a>
+      <a href="#team/lords-of-variety" class="card team-card">
+        <div class="team-name">The Lords of Variety</div>
+        <div class="leader">Leader: Verity</div>
+        <p>A family unit, two idiots, a know-it-all, and a silent currency.</p>
+      </a>
+    </div>
+
+    <p style="margin-top:28px;">
+      <a href="#home" class="back-link">← Home</a>
+      &nbsp;·&nbsp;
+      <a href="#characters" class="back-link">Characters</a>
+    </p>
+  </div></div>
+  <div id="page-episodes" class="page"><div class="container">
+    <div class="team-header">
+      <h1>Episodes</h1>
+      <p class="leader-line">Watch the show.</p>
+    </div>
+
+    <h2 class="section-title">Episode 1</h2>
+    <p class="subtitle">The lemonade challenge begins.</p>
+
+    <div class="placeholder-video">
+      Episode 1 video will go here when it releases
+    </div>
+
+    <div class="section">
+      <h2>Synopsis</h2>
+      <p>
+        2369 gathers 28 objects and announces a competition for the FFMAP
+        (Fanny, Flower, Match, and Pencil plushies). Teams are formed, leaders are chosen,
+        and the first challenge is revealed: make lemonade.
+        The Games and Watches, B.E.E.P. 2.0, and The Lords of Variety finish safely.
+        Triple-A places last and is up for elimination.
+      </p>
+    </div>
+
+    <div class="section">
+      <h2>Results</h2>
+      <ul>
+        <li><strong>Safe:</strong> The Games and Watches, B.E.E.P. 2.0, The Lords of Variety</li>
+        <li><strong>Up for elimination:</strong> Triple-A</li>
+      </ul>
+    </div>
+
+    <div class="btn-row" style="margin-top: 30px;">
+      <a href="#vote" class="btn">Vote →</a>
+    </div>
+  </div></div>
+  <div id="page-vote" class="page"><div class="container">
+    <div class="team-header">
+      <h1>Vote</h1>
+      <p class="leader-line">Log in to cast votes.</p>
+    </div>
+
+    <div class="status-box" id="statusBox">Loading…</div>
+
+    <div class="vote-section">
+      <h2 class="section-title">Vote to Eliminate</h2>
+      <p class="subtitle">Triple-A is up for elimination. Choose one contestant.</p>
+      <div class="icon-grid" id="elimGrid">
+      <div class="icon-card" data-slug="amethyst" data-name="Amethyst" title="Amethyst"><img src="assets/characters/amethyst.png" alt="Amethyst"></div>
+      <div class="icon-card" data-slug="animated" data-name="Animated" title="Animated"><img src="assets/characters/animated.png" alt="Animated"></div>
+      <div class="icon-card" data-slug="axe" data-name="Axe" title="Axe"><img src="assets/characters/axe.png" alt="Axe"></div>
+      <div class="icon-card" data-slug="calm-and-peaceful-leafy" data-name="Calm and Peaceful Leafy" title="Calm and Peaceful Leafy"><img src="assets/characters/calm-and-peaceful-leafy.png" alt="Calm and Peaceful Leafy"></div>
+      <div class="icon-card" data-slug="macaroni-and-cheese-cup" data-name="Macaroni and Cheese Cup" title="Macaroni and Cheese Cup"><img src="assets/characters/macaroni-and-cheese-cup.png" alt="Macaroni and Cheese Cup"></div>
+      <div class="icon-card" data-slug="mask" data-name="Mask" title="Mask"><img src="assets/characters/mask.png" alt="Mask"></div>
+      <div class="icon-card" data-slug="seventeen-ball" data-name="17-Ball" title="17-Ball"><img src="assets/characters/seventeen-ball.png" alt="17-Ball"></div>
+      </div>
+      <div style="text-align:center; margin-top: 20px;">
+        <button class="btn" id="submitElim" disabled>Select someone first</button>
+        <p id="elimMsg" style="margin-top:12px; color:var(--muted);"></p>
+      </div>
+    </div>
+
+    <div class="vote-section">
+      <h2 class="section-title">Favorite Character</h2>
+      <p class="subtitle">Who’s your favorite? All characters, alphabetical.</p>
+      <div class="icon-grid" id="favGrid">
+      <div class="icon-card" data-slug="2369" data-name="2369" title="2369"><img src="assets/characters/2369.png" alt="2369"></div>
+      <div class="icon-card" data-slug="amethyst" data-name="Amethyst" title="Amethyst"><img src="assets/characters/amethyst.png" alt="Amethyst"></div>
+      <div class="icon-card" data-slug="animated" data-name="Animated" title="Animated"><img src="assets/characters/animated.png" alt="Animated"></div>
+      <div class="icon-card" data-slug="axe" data-name="Axe" title="Axe"><img src="assets/characters/axe.png" alt="Axe"></div>
+      <div class="icon-card" data-slug="bacon" data-name="Bacon" title="Bacon"><img src="assets/characters/bacon.png" alt="Bacon"></div>
+      <div class="icon-card" data-slug="burger" data-name="Burger" title="Burger"><img src="assets/characters/burger.png" alt="Burger"></div>
+      <div class="icon-card" data-slug="calm-and-peaceful-leafy" data-name="Calm and Peaceful Leafy" title="Calm and Peaceful Leafy"><img src="assets/characters/calm-and-peaceful-leafy.png" alt="Calm and Peaceful Leafy"></div>
+      <div class="icon-card" data-slug="cupcake" data-name="Cupcake" title="Cupcake"><img src="assets/characters/cupcake.png" alt="Cupcake"></div>
+      <div class="icon-card" data-slug="davidora" data-name="Davidora" title="Davidora"><img src="assets/characters/davidora.png" alt="Davidora"></div>
+      <div class="icon-card" data-slug="evil-balloony" data-name="Evil Balloony" title="Evil Balloony"><img src="assets/characters/evil-balloony.png" alt="Evil Balloony"></div>
+      <div class="icon-card" data-slug="firey-sr" data-name="Firey Sr." title="Firey Sr."><img src="assets/characters/firey-sr.png" alt="Firey Sr."></div>
+      <div class="icon-card" data-slug="glasses" data-name="Glasses" title="Glasses"><img src="assets/characters/glasses.png" alt="Glasses"></div>
+      <div class="icon-card" data-slug="ice-cream" data-name="Ice Cream" title="Ice Cream"><img src="assets/characters/ice-cream.png" alt="Ice Cream"></div>
+      <div class="icon-card" data-slug="im-with-stupid" data-name="I'm With Stupid" title="I'm With Stupid"><img src="assets/characters/im-with-stupid.png" alt="I'm With Stupid"></div>
+      <div class="icon-card" data-slug="macaroni-and-cheese-cup" data-name="Macaroni and Cheese Cup" title="Macaroni and Cheese Cup"><img src="assets/characters/macaroni-and-cheese-cup.png" alt="Macaroni and Cheese Cup"></div>
+      <div class="icon-card" data-slug="mask" data-name="Mask" title="Mask"><img src="assets/characters/mask.png" alt="Mask"></div>
+      <div class="icon-card" data-slug="mr-game-and-watch" data-name="Mr. Game and Watch" title="Mr. Game and Watch"><img src="assets/characters/mr-game-and-watch.png" alt="Mr. Game and Watch"></div>
+      <div class="icon-card" data-slug="pointy" data-name="Pointy" title="Pointy"><img src="assets/characters/pointy.png" alt="Pointy"></div>
+      <div class="icon-card" data-slug="roboty-2" data-name="Roboty 2.0" title="Roboty 2.0"><img src="assets/characters/roboty-2.png" alt="Roboty 2.0"></div>
+      <div class="icon-card" data-slug="rupee" data-name="₹" title="₹"><img src="assets/characters/rupee.png" alt="₹"></div>
+      <div class="icon-card" data-slug="seventeen-ball" data-name="17-Ball" title="17-Ball"><img src="assets/characters/seventeen-ball.png" alt="17-Ball"></div>
+      <div class="icon-card" data-slug="shades" data-name="Shades" title="Shades"><img src="assets/characters/shades.png" alt="Shades"></div>
+      <div class="icon-card" data-slug="skull" data-name="Skull" title="Skull"><img src="assets/characters/skull.png" alt="Skull"></div>
+      <div class="icon-card" data-slug="soccer-ball" data-name="Soccer Ball" title="Soccer Ball"><img src="assets/characters/soccer-ball.png" alt="Soccer Ball"></div>
+      <div class="icon-card" data-slug="sparkle" data-name="Sparkle" title="Sparkle"><img src="assets/characters/sparkle.png" alt="Sparkle"></div>
+      <div class="icon-card" data-slug="stupid" data-name="Stupid" title="Stupid"><img src="assets/characters/stupid.png" alt="Stupid"></div>
+      <div class="icon-card" data-slug="tic" data-name="Tic" title="Tic"><img src="assets/characters/tic.png" alt="Tic"></div>
+      <div class="icon-card" data-slug="tac" data-name="Tac" title="Tac"><img src="assets/characters/tac.png" alt="Tac"></div>
+      <div class="icon-card" data-slug="toe" data-name="Toe" title="Toe"><img src="assets/characters/toe.png" alt="Toe"></div>
+      <div class="icon-card" data-slug="verity" data-name="Verity" title="Verity"><img src="assets/characters/verity.png" alt="Verity"></div>
+      </div>
+      <div style="text-align:center; margin-top: 20px;">
+        <button class="btn" id="submitFav" disabled>Select someone first</button>
+        <p id="favMsg" style="margin-top:12px; color:var(--muted);"></p>
+      </div>
+    </div>
+
+    <div class="vote-section" id="resultsSection" style="display:none;">
+      <h2 class="section-title">Live results</h2>
+      <p class="subtitle">Visible to moderators.</p>
+      <div class="chart-wrap">
+        <h3 style="margin-bottom:14px;">Elimination votes</h3>
+        <div id="elimChart"></div>
+      </div>
+      <div class="chart-wrap">
+        <h3 style="margin-bottom:14px;">Favorite votes</h3>
+        <div id="favChart"></div>
+      </div>
+    </div>
+  </div></div>
+  <div id="page-account" class="page"><div class="container">
+    <div class="team-header">
+      <h1>Account</h1>
+      <p class="leader-line">Sign up, log in, or manage your profile.</p>
+    </div>
+
+    <div id="authPanels">
+      <div class="form-box" id="registerBox">
+        <h2>Create account</h2>
+        <label for="regEmail">Email</label>
+        <input id="regEmail" type="email" autocomplete="email" placeholder="you@email.com">
+        <label for="regUser">Username</label>
+        <input id="regUser" type="text" autocomplete="username" placeholder="coolobject42">
+        <label for="regDisplay">Display name</label>
+        <input id="regDisplay" type="text" placeholder="Your name">
+        <label for="regPass">Password</label>
+        <input id="regPass" type="password" autocomplete="new-password">
+        <label>Profile picture (character only)</label>
+        <div class="pfp-picker" id="regPfp"></div>
+        <p style="margin-top:14px;"><button class="btn" id="regBtn">Create account</button></p>
+        <p class="form-error" id="regErr"></p>
+      </div>
+
+      <div class="form-box" id="loginBox">
+        <h2>Log in</h2>
+        <label for="logEmail">Email</label>
+        <input id="logEmail" type="email" autocomplete="email">
+        <label for="logPass">Password</label>
+        <input id="logPass" type="password" autocomplete="current-password">
+        <p style="margin-top:14px;"><button class="btn" id="logBtn">Log in</button> <button class="btn btn-outline" id="googleBtn" type="button">Sign in with Google</button></p>
+        <p class="form-error" id="logErr"></p>
+      </div>
+    </div>
+
+    <div id="profilePanel" style="display:none;">
+      <div class="form-box">
+        <h2>Your profile</h2>
+        <p style="color:var(--muted); margin-bottom:12px;"><span id="profMeta"></span></p>
+        <div style="text-align:center; margin-bottom:16px;">
+          <img id="profImg" src="" alt="" style="width:96px;height:96px;border-radius:16px;object-fit:cover;border:2px solid var(--border);">
+        </div>
+        <label for="profUser">Username</label>
+        <input id="profUser" type="text" placeholder="username">
+        <label for="profDisplay">Display name</label>
+        <input id="profDisplay" type="text">
+        <label>Profile picture</label>
+        <div class="pfp-picker" id="profPfp"></div>
+        <label for="profBio">Bio</label>
+        <textarea id="profBio" rows="4" maxlength="240" placeholder="Tell everyone a little about yourself (240 characters max)."></textarea>
+        <label for="profFavorite">Favorite character</label>
+        <select id="profFavorite"></select>
+        <p style="margin-top:14px;">
+          <button class="btn" id="saveProf">Save profile</button>
+          <button class="btn btn-outline" id="logoutBtn" style="margin-left:8px;">Log out</button>
+        </p>
+        <p class="form-error" id="profErr"></p>
+        <p class="form-success" id="profOk"></p>
+        <p style="margin-top:18px;font-size:0.9rem;color:var(--muted);" id="uidHelp"></p>
+      </div>
+
+      <div class="form-box" id="memberDirectoryBox" style="max-width:760px;">
+        <h2>Member directory</h2><p style="color:var(--muted);margin-bottom:12px;">Browse BFFFMAP accounts and their profiles.</p><div id="memberDirectory"></div>
+      </div>
+      <div class="form-box" id="siteEditBox" style="display:none; max-width:560px;">
+        <h2>Site status</h2>
+        <label for="siteStatus">Homepage status line</label>
+        <input id="siteStatus" type="text" placeholder="Episode 1 is in progress">
+        <label for="siteHero">Homepage subtitle</label>
+        <input id="siteHero" type="text" placeholder="28 contestants. 4 teams. …">
+        <p style="margin-top:14px;"><button class="btn" id="saveSite">Save site text</button></p>
+        <p class="form-error" id="siteErr"></p>
+        <p class="form-success" id="siteOk"></p>
+      </div>
+    </div>
+  </div></div>
+  <div id="page-profile" class="page"><div class="container"><div class="team-header"><h1>Member profile</h1><p class="leader-line">A member of the BFFFMAP community.</p></div><div id="publicProfile"><p>Loading profile…</p></div><p><a class="back-link" href="#account">← Back to accounts</a></p></div></div>
+  <div id="page-character" class="page">
+    <div class="container">
+      <div class="team-header">
+        <img id="charIcon" src="" alt="" style="width:120px;height:120px;border-radius:18px;object-fit:cover;margin-bottom:12px;">
+        <h1 id="charName">Character</h1>
+        <p class="leader-line" id="charTeam"></p>
+      </div>
+      <div class="section">
+        <h2>Personality</h2>
+        <p id="charBio">Loading…</p>
+      </div>
+      <div class="section">
+        <h2>Relationships</h2>
+        <p id="charRel">—</p>
+      </div>
+      <p style="margin-top:24px;"><a href="#characters" class="back-link">← Characters</a></p>
+    </div>
+  </div>
+  <div id="page-team" class="page">
+    <div class="container">
+      <div class="team-header">
+        <h1 id="teamName">Team</h1>
+        <p class="leader-line" id="teamLeader"></p>
+      </div>
+      <div class="icon-grid" id="teamGrid"></div>
+      <p style="margin-top:24px;"><a href="#teams" class="back-link">← Teams</a></p>
     </div>
   </div>
 
@@ -69,19 +380,13 @@
     BFFFMAP – Battle For Fanny, Flower, Match, and Pencil<br>
     Fan object show. Not affiliated with jacknjellify.
   </footer>
+
   <script src="js/config.js"></script>
   <script src="js/auth.js"></script>
-  <script>
-    (async () => {
-      await BFFFMAP.renderNav("");
-      try {
-        const site = await BFFFMAP.getSite();
-        if (site) {
-          if (site.hero) document.getElementById("heroText").textContent = site.hero;
-          if (site.status) document.getElementById("statusText").textContent = site.status;
-        }
-      } catch (_) {}
-    })();
-  </script>
+  <script src="js/content.js"></script>
+  <script src="js/profiles.js"></script>
+  <script src="js/vote.js"></script>
+  <script src="js/account.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>
