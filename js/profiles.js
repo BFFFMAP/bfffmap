@@ -31,9 +31,17 @@
       const admin = window.BFFFMAP.isAdminUser(me);
       let users = await window.BFFFMAP.listUsers();
       users.sort((a,b) => {
-        const ao = Number.isFinite(Number(a.directoryOrder)) ? Number(a.directoryOrder) : Number.MAX_SAFE_INTEGER;
-        const bo = Number.isFinite(Number(b.directoryOrder)) ? Number(b.directoryOrder) : Number.MAX_SAFE_INTEGER;
-        return ao - bo || Number(a.createdAt || 0) - Number(b.createdAt || 0) || String(a.username).localeCompare(String(b.username));
+        // Prefer explicit directoryOrder only when both have it set (admin layout)
+        const aHas = a.directoryOrder !== undefined && a.directoryOrder !== null && a.directoryOrder !== "";
+        const bHas = b.directoryOrder !== undefined && b.directoryOrder !== null && b.directoryOrder !== "";
+        if (aHas && bHas && Number(a.directoryOrder) !== Number(b.directoryOrder)) {
+          return Number(a.directoryOrder) - Number(b.directoryOrder);
+        }
+        // Default: oldest first, newest last (new signups append)
+        const ac = Number(a.createdAt || 0);
+        const bc = Number(b.createdAt || 0);
+        if (ac !== bc) return ac - bc;
+        return String(a.username || "").localeCompare(String(b.username || ""));
       });
       root.innerHTML = "";
       if (!users.length) { root.textContent = "No accounts yet."; return; }
